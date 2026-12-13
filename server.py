@@ -28,9 +28,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
+        # 默认首页 / 与 /index.html 一律给桌面版 index.html
         if path in ("/", "/index.html"):
             self._send(200, open(BASE + "/index.html", encoding="utf-8").read(),
                        "text/html; charset=utf-8")
+        # 移动端 H5 版（/h5、/m、/mobile.html）
         elif path in ("/h5", "/m", "/mobile.html"):
             self._send(200, open(BASE + "/mobile.html", encoding="utf-8").read(),
                        "text/html; charset=utf-8")
@@ -84,8 +86,8 @@ if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("PORT", 8765))
     ip = lan_ip()
     print(f"《资治通鉴》知识库已启动")
-    print(f"  本机:    http://127.0.0.1:{port}       （桌面版）")
-    print(f"  本机H5:  http://127.0.0.1:{port}/h5     （手机模拟）")
+    print(f"  本机:    http://127.0.0.1:{port}       （桌面版首页）")
+    print(f"  本机H5:  http://127.0.0.1:{port}/h5     （手机/H5 版）")
     print(f"  手机H5:  http://{ip}:{port}/h5   （同一 WiFi 下扫码/输入）")
     print(f"语料: {len(engine.uids)} 单元, {engine.stats()['chars']} 字")
     print("按 Ctrl+C 停止")
