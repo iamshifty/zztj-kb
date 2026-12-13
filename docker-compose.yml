@@ -1,0 +1,8 @@
+services:
+  zztj-kb:
+    build: .
+    image: zztj-kb:latest
+    container_name: zztj-kb
+    ports:
+      - "8765:8765"
+    restart: unless-stopped

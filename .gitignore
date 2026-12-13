@@ -1,0 +1,19 @@
+# ===== 密钥与私有配置：绝不提交 =====
+llm_config.local.json
+*.local.json
+sk-*
+
+# ===== Python 缓存 =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# ===== 日志与临时文件 =====
+*.log
+*.bak
+*.bak_*
+.DS_Store
+
+# ===== 编辑器/版本控制 =====
+.vscode/
+.idea/

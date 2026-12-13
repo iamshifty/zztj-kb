@@ -1,0 +1,24 @@
+# 密钥与私有配置（绝不进镜像）
+llm_config.local.json
+*.local.json
+
+# Git 与编辑器
+.git
+.gitignore
+.gitattributes
+.vscode
+.idea
+
+# Python 缓存
+__pycache__
+*.py[cod]
+*.egg-info
+
+# 日志与临时文件
+*.log
+*.bak
+*.bak_*
+.DS_Store
+
+# 宿主工作区其它内容
+README.md

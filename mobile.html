@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#1a1410">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>資治通鑑 · 管理情境問答</title>
+<style>
+  :root{
+    --bg:#1a1410; --bg2:#241c15; --card:#2c2219; --card2:#33281d;
+    --ink:#f3e9d8; --ink2:#d9c9ae; --muted:#a89678;
+    --gold:#c9a227; --gold2:#e8c95a; --line:#4a3826;
+    --red:#d4694a; --green:#7fa88a; --blue:#7a9cc4;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",serif;
+    font-size:16px;line-height:1.7;-webkit-text-size-adjust:100%}
+  body{padding-bottom:env(safe-area-inset-bottom)}
+  .top{padding:22px 18px 16px;background:linear-gradient(160deg,#2a2016,#1a1410);
+    border-bottom:1px solid var(--line)}
+  .top h1{margin:0;font-size:23px;font-weight:700;letter-spacing:2px}
+  .top h1 small{font-size:12px;color:var(--muted);font-weight:400;letter-spacing:0;display:block;margin-top:4px}
+  .badges{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+  .badge{font-size:11px;padding:3px 9px;border:1px solid var(--line);border-radius:20px;color:var(--muted)}
+  .stats{display:flex;gap:8px;padding:14px 18px 4px}
+  .stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:10px 6px;text-align:center}
+  .stat b{display:block;font-size:19px;color:var(--gold2);font-variant-numeric:tabular-nums}
+  .stat span{font-size:11px;color:var(--muted)}
+  .wrap{padding:14px 18px 40px}
+
+  .askbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;
+    box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  .askbox label{font-size:12px;color:var(--muted);display:block;margin-bottom:8px;letter-spacing:1px}
+  textarea{width:100%;min-height:76px;resize:none;background:var(--bg2);color:var(--ink);
+    border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;line-height:1.6;
+    font-family:inherit;outline:none}
+  textarea:focus{border-color:var(--gold)}
+  .go{width:100%;margin-top:10px;background:linear-gradient(135deg,var(--gold),#a8801a);
+    color:#1a1410;font-size:16px;font-weight:700;letter-spacing:2px;border:none;border-radius:12px;
+    padding:13px;cursor:pointer}
+  .go:active{transform:scale(.985)}
+  .go[disabled]{opacity:.55;cursor:default}
+  .modebar{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .mode{background:var(--bg2);border:1px solid var(--line);color:var(--muted);
+    font-size:12px;padding:6px 14px;border-radius:18px;cursor:pointer;font-family:inherit}
+  .mode.on{background:var(--gold);border-color:var(--gold);color:#1a1410;font-weight:700}
+  .modetip{font-size:11px;color:var(--muted);margin-left:auto}
+
+  .chips{margin-top:16px}
+  .chips h2{font-size:12px;color:var(--muted);font-weight:400;letter-spacing:1px;margin:0 0 8px}
+  .chip{display:inline-block;background:var(--card2);border:1px solid var(--line);color:var(--ink2);
+    font-size:13px;padding:8px 12px;border-radius:20px;margin:0 8px 8px 0;cursor:pointer}
+  .chip:active{background:var(--line)}
+
+  .result{margin-top:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:16px;margin-bottom:14px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .themehd{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .tag{background:var(--gold);color:#1a1410;font-size:11px;font-weight:700;
+    padding:2px 9px;border-radius:6px;letter-spacing:1px}
+  .theme-title{font-size:15px;color:var(--gold2);font-weight:600}
+  .sec{margin:0 0 12px}
+  .sec-label{font-size:12px;color:var(--muted);letter-spacing:1px;margin-bottom:4px;
+    border-left:3px solid var(--gold);padding-left:8px}
+  .sec-body{font-size:14.5px;color:var(--ink2)}
+  .event{background:var(--bg2);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;margin:8px 0}
+  .event .ev-name{font-size:14px;color:var(--ink);font-weight:600}
+  .ev-vol{font-size:11px;color:var(--blue);margin-left:6px}
+  .ev-in{font-size:10px;padding:1px 6px;border-radius:5px;margin-left:6px}
+  .ev-in.yes{color:var(--green);border:1px solid var(--green)}
+  .ev-in.no{color:var(--red);border:1px solid var(--red)}
+  .event .kv{font-size:13px;color:var(--ink2);margin-top:5px}
+  .event .kv b{color:var(--muted);font-weight:400}
+  .advice{background:rgba(201,162,39,.09);border:1px solid rgba(201,162,39,.3);
+    border-radius:10px;padding:12px;font-size:14px;color:var(--ink)}
+  .contemp{background:rgba(122,156,196,.08);border:1px solid rgba(122,156,196,.28);
+    border-radius:10px;padding:12px;font-size:13.5px;color:var(--ink2)}
+  .contemp .nohist{display:inline-block;font-size:10px;color:var(--blue);
+    border:1px solid var(--blue);border-radius:5px;padding:1px 6px;margin-right:6px}
+  .rawanswer{white-space:pre-wrap;font-size:14px;color:var(--ink2);word-break:break-word}
+  .refuse{color:var(--red);border-color:rgba(212,105,74,.4)}
+  .loading{text-align:center;color:var(--muted);padding:30px}
+  .note{font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px}
+  .foot{text-align:center;font-size:11px;color:var(--muted);padding:10px 18px 30px;line-height:1.8}
+  .foot b{color:var(--gold2);font-weight:400}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>資治通鑑<small>企业管理知识库 · 管理情境问答</small></h1>
+  <div class="badges">
+    <span class="badge">史实可溯源</span>
+    <span class="badge">解读不杜撰</span>
+    <span class="badge">无据拒答</span>
+  </div>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="wrap">
+  <div class="askbox">
+    <label>描述你遇到的治理问题</label>
+    <textarea id="q" placeholder="例：退休元老挂帅怎么安排？三个股东闹派系怎么办？"></textarea>
+    <div class="modebar">
+      <button class="mode on" id="mode-l0" type="button">本地检索</button>
+      <button class="mode" id="mode-llm" type="button">AI 导读</button>
+      <span class="modetip" id="modetip">原文直出 · 断网可用</span>
+    </div>
+    <button class="go" id="go">问 史</button>
+  </div>
+
+  <div class="chips">
+    <h2>试试这些情境</h2>
+    <div id="chips"></div>
+  </div>
+
+  <div class="result" id="result"></div>
+</div>
+
+<div class="foot">
+  底本：四部丛刊影印宋本（公有领域）· 全文 bigram 词法 + LSA 语义混合检索<br>
+  命中案例卡优先，未命中回退原文检索；<b>当代印证为非史实，仅作管理对照</b><br>
+  标〔待补卷〕的史事引用前须补卷核对原文
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const EXAMPLES = [
+  "退休元老挂帅怎么安排",
+  "在职智库处长能不能持股",
+  "参股不控股怎么控制",
+  "三个股东合伙内耗 派系斗争怎么办",
+  "关键岗位交接班怎么平稳过渡"
+];
+
+function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+function renderChips(){
+  $('chips').innerHTML = EXAMPLES.map(q=>`<span class="chip" data-q="${esc(q)}">${esc(q)}</span>`).join('');
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>ask(c.dataset.q));
+}
+
+// 把引擎返回的案例卡纯文本渲染成分区卡片；原文/拒答回退为 pre-wrap
+function renderAnswer(data){
+  const text = data.text || '';
+  const themes = data.themes || [];
+
+  // 原文检索结果 或 拒答：保留原排版
+  if(!data.theme){
+    return `<div class="card ${data.ok?'':'refuse'}"><div class="rawanswer">${esc(text)}</div></div>`;
+  }
+
+  // 案例卡：按块解析
+  const blocks = text.split(/\n(?=〔\d+〕)/).filter(x=>x.trim());
+  let html = '';
+  blocks.forEach((b,i)=>{
+    const titleM = b.match(/〔\d+〕([^\n]+)/);
+    const title = titleM ? titleM[1] : (themes[i]?.title || '案例卡');
+    let body = b;
+
+    // 拆各段
+    const situation = grab(body, /情境[：:]\s*([^\n]+)/);
+    const events = grabAll(body, /·\s*([^\n]+（卷[^\n]+)\n(?:\s+处置[：:][^\n]*\n?\s+边界[：:][^\n]*)/g);
+    const eventLines = body.split('\n').filter(l=>/^\s*·\s*/.test(l));
+    const advice = grab(body, /▶\s*对本局[：:]\s*([\s\S]*?)(?=\n\s*◆|\n\s*【|$)/);
+    const contemp = grab(body, /◆\s*当代印证[^\n]*[：:]\s*([\s\S]*?)(?=\n\s*【|$)/);
+    const note = grab(body, /【说明】[^\n]*/);
+
+    html += `<div class="card">
+      <div class="themehd"><span class="tag">案例卡</span><span class="theme-title">${esc(title)}</span></div>`;
+
+    if(situation) html += `<div class="sec"><div class="sec-label">情境</div><div class="sec-body">${esc(situation)}</div></div>`;
+
+    if(eventLines.length){
+      html += `<div class="sec"><div class="sec-label">史事</div>`;
+      eventLines.forEach(line=>{
+        const clean = line.replace(/^\s*·\s*/,'');
+        const inb = /已入库/.test(clean);
+        const parts = clean.split(/（卷/);
+        const name = parts[0] || clean;
+        const volm = clean.match(/（卷[^）]+）/);
+        const vol = volm ? volm[0].slice(1,-1) : '';
+        html += `<div class="event">
+          <div class="ev-name">${esc(name)}<span class="ev-vol">${esc(vol)}</span>
+            <span class="ev-in ${inb?'yes':'no'}">${inb?'已入库':'待补卷'}</span></div>`;
+        // 该史事下的处置/边界：从该行之后到下一 · 之前
+        const idx = body.indexOf(line);
+        const tail = body.slice(idx + line.length);
+        const nextEv = tail.search(/\n\s*·\s*/);
+        const seg = nextEv >= 0 ? tail.slice(0,nextEv) : tail;
+        const handling = grab(seg, /处置[：:]\s*([^\n]+)/);
+        const boundary = grab(seg, /边界[：:]\s*([^\n]+)/);
+        if(handling) html += `<div class="kv"><b>处置：</b>${esc(handling)}</div>`;
+        if(boundary) html += `<div class="kv"><b>边界：</b>${esc(boundary)}</div>`;
+        html += `</div>`;
+      });
+      html += `</div>`;
+    }
+
+    if(advice) html += `<div class="sec"><div class="sec-label">对本局</div><div class="advice">${esc(advice.trim())}</div></div>`;
+    if(contemp) html += `<div class="sec"><div class="sec-label">当代印证</div><div class="contemp"><span class="nohist">非史实</span>${esc(contemp.trim())}</div></div>`;
+    if(note) html += `<div class="note">${esc(note)}</div>`;
+    html += `</div>`;
+  });
+  return html || `<div class="card"><div class="rawanswer">${esc(text)}</div></div>`;
+}
+
+function grab(s, re){ const m = s.match(re); if(!m) return ''; return (m[1]!==undefined ? m[1] : m[0]).trim(); }
+function grabAll(s, re){ return s.match(re) || []; }
+
+let MODE = 'l0';   // 'l0' 本地检索 | 'llm' 公网 AI 导读
+function setMode(m){
+  MODE = m;
+  $('mode-l0').classList.toggle('on', m==='l0');
+  $('mode-llm').classList.toggle('on', m==='llm');
+  $('modetip').textContent = m==='l0' ? '原文直出 · 断网可用' : '经公网模型 · 提问会外发';
+}
+$('mode-l0').onclick = ()=>setMode('l0');
+$('mode-llm').onclick = ()=>setMode('llm');
+
+async function ask(q){
+  q = (q||'').trim(); if(!q) return;
+  $('q').value = q;
+  $('result').innerHTML = `<div class="loading">${MODE==='llm'?'AI 导读中（约需数秒）…':'检索中…'}</div>`;
+  $('go').disabled = true;
+  try{
+    const url = MODE==='llm' ? '/api/ask-llm' : '/api/ask';
+    const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(MODE==='llm' ? {q, llm:true} : {q})});
+    const data = await r.json();
+    $('result').innerHTML = renderAnswer(data);
+    $('result').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    $('result').innerHTML = `<div class="card refuse">服务不可用：${esc(e.message)}</div>`;
+  }finally{ $('go').disabled = false; }
+}
+
+$('go').onclick = ()=>ask($('q').value);
+
+fetch('/api/stats').then(r=>r.json()).then(s=>{
+  $('stats').innerHTML = `
+    <div class="stat"><b>${s.units}</b><span>知识单元</span></div>
+    <div class="stat"><b>${s.chars.toLocaleString()}</b><span>原文字数</span></div>
+    <div class="stat"><b>${s.pages}</b><span>影印叶</span></div>`;
+}).catch(()=>{});
+
+renderChips();
+</script>
+</body>
+</html>
