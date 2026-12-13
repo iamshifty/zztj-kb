@@ -59,6 +59,40 @@
     padding-top:18px;border-top:1px solid var(--line)}
   .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:2px;
     background:#f0ece4;color:var(--muted);margin-right:6px}
+
+  /* ============ 移动端适配（≤640px 窄屏重排；桌面布局不变）============ */
+  @media (max-width:640px){
+    .wrap{padding:18px 14px 40px}
+    header{padding-bottom:12px;margin-bottom:18px}
+    h1{font-size:21px;letter-spacing:1px}
+    h1 span[style]{font-size:14px !important}
+    .sub{font-size:12px;letter-spacing:0;line-height:1.8}
+    .badge{margin-left:6px}
+    /* 统计条：横排四格改竖排列表，手机上读数更清爽 */
+    .stats{display:block;margin-bottom:16px}
+    .stat{display:flex;align-items:baseline;justify-content:space-between;
+      border-right:none;border-bottom:1px solid var(--line);
+      padding:10px 14px;min-width:0}
+    .stat:last-child{border-bottom:none}
+    .stat b{font-size:18px}
+    .stat span{font-size:12px}
+    .box{padding:14px;margin-bottom:14px;border-radius:3px}
+    /* 两个 tab 平分一行，触控目标 ≥44px */
+    .tabs{gap:6px}
+    .tab{flex:1;text-align:center;padding:10px 6px;font-size:14px}
+    /* 输入框与按钮竖排，按钮全宽；input 用 16px 防 iOS 聚焦自动放大 */
+    .row{flex-direction:column;gap:8px}
+    input[type=text]{width:100%;font-size:16px;padding:12px 14px}
+    button.go{width:100%;padding:13px;font-size:16px}
+    /* 示例词链接换行成易点块 */
+    .hint{font-size:12px;line-height:2}
+    .hint a{display:inline-block;margin:0 12px 2px 0;padding:3px 0}
+    .card{padding:12px 14px}
+    .card .hd{flex-direction:column;align-items:flex-start;gap:2px}
+    .card .txt{font-size:14.5px;line-height:1.85}
+    .answer{padding:14px;font-size:14.5px;line-height:1.85}
+    .foot{font-size:11px;line-height:1.8;margin-top:20px}
+  }
 </style>
 </head>
 <body>
