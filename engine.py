@@ -61,6 +61,19 @@ def card_feats(text, stop):
     return [g for g in grams + list(t) if len(g) == 1 or g not in stop]
 
 
+def _ev_tag(ev):
+    """史事条目标签：区分三种溯源状态，避免把非库文背景与待补卷混为一谈。
+
+    已入库  —— 卷次在本库，可溯源到原文单元；
+    背景注  —— src=='bg'：制度史/评述性背景，明示非本库原句，不是「待补卷」
+               （补卷也补不出这句话，它本就非库文）；
+    待补卷  —— 纲外卷次，确有对应库文但尚未审核入库。
+    """
+    if ev.get("src") == "bg":
+        return "背景注"
+    return "已入库" if ev.get("ingested") else "待补卷"
+
+
 class Engine:
     def __init__(self):
         # 全量预加载，避免线程间共享 SQLite 连接
@@ -510,7 +523,7 @@ class Engine:
         for t in themes:
             kids = [{"name": "情境", "sub": t.get("question", "")}]
             for ev in t.get("events", []):
-                tag = "已入库" if ev.get("ingested") else "待补卷"
+                tag = _ev_tag(ev)
                 kids.append({
                     "name": ev.get("name", ""),
                     "sub": f"{ev.get('vol', '')}〔{tag}〕",
@@ -537,7 +550,7 @@ class Engine:
         for i, t in enumerate(themes, 1):
             lines.append(f"\n〔{i}〕{t['id']}·{t['title']}\n情境：{t['question']}")
             for ev in t["events"]:
-                tag = "〔已入库〕" if ev.get("ingested") else "〔待补卷〕"
+                tag = f"〔{_ev_tag(ev)}〕"
                 lines.append(f"  · {ev['name']}（{ev['vol']}）{tag}")
                 lines.append(f"    处置：{ev['handling']}")
                 lines.append(f"    边界：{ev['boundary']}")
@@ -549,7 +562,7 @@ class Engine:
                 tagshort = tag if "非史实" in tag else f"{tag}（非史实）"
                 lines.append(f"  ◆ 当代印证 [{tagshort}]：{cp.get('case', '')}")
                 lines.append(f"    （来源：{cp.get('source', '公开案例，非本库古籍内容')}）")
-        lines.append("\n【说明】『对本局』与『当代印证』均为基于史事的提炼解读，非原文直引；当代印证非史实，仅作管理对照。标〔待补卷〕史事引用前须补对应卷核对原文。（若本卡与你的问题不符，可补充更具体的情境词——如人物身份、关键动作、所在行业——再问一次；本库不会仅凭相似词面强行套用。）")
+        lines.append("\n【说明】『对本局』与『当代印证』均为基于史事的提炼解读，非原文直引；当代印证非史实，仅作管理对照。史事条目标注：〔已入库〕=本库有原文可溯源；〔背景注〕=制度史/评述性背景，非本库原句；〔待补卷〕=纲外卷次，引用前须补对应卷核对原文。（若本卡与你的问题不符，可补充更具体的情境词——如人物身份、关键动作、所在行业——再问一次；本库不会仅凭相似词面强行套用。）")
         return "\n".join(lines)
 
     def answer(self, query):

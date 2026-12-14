@@ -1,229 +1,249 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>资治通鉴 · 企业管理知识库</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#f7f4ee">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>資治通鑑 · 管理情境問答</title>
 <style>
   :root{
-    --bg:#f7f4ee; --surface:#fffdf9; --ink:#2b2620; --muted:#7a7064;
-    --line:#e5ded2; --accent:#8c2f26; --accent-soft:#f5e8e4;
-    --gold:#b08d57; --green:#3c6b4f;
+    --bg:#f7f4ee; --bg2:#efe9de; --card:#fffdf9; --card2:#f2ece1;
+    --ink:#2b2620; --ink2:#4a4238; --muted:#7a7064;
+    --gold:#b08d57; --gold2:#8a6a3a; --line:#e5ded2;
+    --red:#a5382e; --green:#3c6b4f; --blue:#3c5a80;
   }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-    font-family:"Noto Serif SC","Songti SC","SimSun",serif;line-height:1.7}
-  .wrap{max-width:1000px;margin:0 auto;padding:32px 20px 60px}
-  header{border-bottom:2px solid var(--accent);padding-bottom:18px;margin-bottom:26px}
-  h1{margin:0;font-size:28px;letter-spacing:3px;font-weight:600}
-  .sub{color:var(--muted);font-size:13px;margin-top:8px;letter-spacing:1px}
-  .badge{display:inline-block;background:var(--accent-soft);color:var(--accent);
-    padding:2px 9px;border-radius:3px;font-size:12px;margin-left:8px;letter-spacing:0}
-  .stats{display:flex;gap:0;flex-wrap:wrap;background:var(--surface);
-    border:1px solid var(--line);border-radius:4px;margin-bottom:24px}
-  .stat{flex:1;min-width:120px;padding:14px 18px;border-right:1px solid var(--line)}
-  .stat:last-child{border-right:none}
-  .stat b{display:block;font-size:21px;color:var(--accent);font-family:Georgia,serif}
-  .stat span{font-size:12px;color:var(--muted)}
-  .box{background:var(--surface);border:1px solid var(--line);border-radius:4px;
-    padding:20px;margin-bottom:20px}
-  .tabs{display:flex;gap:4px;margin-bottom:16px}
-  .tab{padding:7px 18px;cursor:pointer;border:1px solid var(--line);
-    background:transparent;color:var(--muted);font-family:inherit;font-size:14px;
-    border-radius:3px 3px 0 0}
-  .tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-  .row{display:flex;gap:10px}
-  input[type=text]{flex:1;padding:11px 14px;border:1px solid var(--line);
-    border-radius:3px;font-family:inherit;font-size:15px;background:#fff;outline:none}
-  input[type=text]:focus{border-color:var(--accent)}
-  button.go{padding:11px 26px;background:var(--accent);color:#fff;border:none;
-    border-radius:3px;cursor:pointer;font-family:inherit;font-size:15px}
-  button.go:hover{background:#75261f}
-  button.go:disabled{opacity:.5;cursor:wait}
-  .hint{font-size:12px;color:var(--muted);margin-top:10px}
-  .hint a{color:var(--accent);cursor:pointer;margin-right:12px;text-decoration:none;
-    border-bottom:1px dotted var(--accent)}
-  .card{border-left:3px solid var(--gold);background:#fff;padding:14px 18px;
-    margin-bottom:12px;border-radius:0 3px 3px 0}
-  .card .hd{display:flex;justify-content:space-between;font-size:12px;
-    color:var(--muted);margin-bottom:8px}
-  .card .txt{font-size:15px;line-height:1.9}
-  .card .src{font-size:11px;color:var(--gold);margin-top:10px;
-    border-top:1px dashed var(--line);padding-top:8px}
-  .score{font-family:Georgia,serif;color:var(--accent)}
-  .answer{background:#fff;border:1px solid var(--line);border-radius:3px;
-    padding:18px 20px;white-space:pre-wrap;font-size:15px;line-height:1.95}
-  .answer.refuse{border-left:3px solid var(--muted);color:var(--muted)}
-  .loading{color:var(--muted);font-size:13px;padding:10px 0}
-  .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:30px;
-    padding-top:18px;border-top:1px solid var(--line)}
-  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:2px;
-    background:#f0ece4;color:var(--muted);margin-right:6px}
-  /* 脑图按钮与容器 */
-  .mapbtn{margin-top:12px;padding:8px 18px;background:var(--surface);color:var(--accent);
-    border:1px solid var(--accent);border-radius:3px;cursor:pointer;
-    font-family:inherit;font-size:13px}
-  .mapbtn:hover{background:var(--accent-soft)}
-  .mapwrap{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:3px;
-    padding:12px;overflow-x:auto;display:none}
-  .mapwrap svg{display:block}
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",serif;
+    font-size:16px;line-height:1.7;-webkit-text-size-adjust:100%}
+  body{padding-bottom:env(safe-area-inset-bottom)}
+  .top{padding:22px 18px 16px;background:linear-gradient(160deg,#fffdf9,#f0eadd);
+    border-bottom:1px solid var(--line)}
+  .top h1{margin:0;font-size:23px;font-weight:700;letter-spacing:2px}
+  .top h1 small{font-size:12px;color:var(--muted);font-weight:400;letter-spacing:0;display:block;margin-top:4px}
+  .badges{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+  .badge{font-size:11px;padding:3px 9px;border:1px solid var(--gold);border-radius:20px;color:var(--gold2)}
+  .stats{display:flex;gap:8px;padding:14px 18px 4px}
+  .stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:10px 6px;text-align:center;box-shadow:0 2px 8px rgba(43,38,32,.05)}
+  .stat b{display:block;font-size:19px;color:var(--gold2);font-variant-numeric:tabular-nums}
+  .stat span{font-size:11px;color:var(--muted)}
+  .wrap{padding:14px 18px 40px}
 
-  /* ============ 移动端适配（≤640px 窄屏重排；桌面布局不变）============ */
-  @media (max-width:640px){
-    .wrap{padding:18px 14px 40px}
-    header{padding-bottom:12px;margin-bottom:18px}
-    h1{font-size:21px;letter-spacing:1px}
-    h1 span[style]{font-size:14px !important}
-    .sub{font-size:12px;letter-spacing:0;line-height:1.8}
-    .badge{margin-left:6px}
-    /* 统计条：横排四格改竖排列表，手机上读数更清爽 */
-    .stats{display:block;margin-bottom:16px}
-    .stat{display:flex;align-items:baseline;justify-content:space-between;
-      border-right:none;border-bottom:1px solid var(--line);
-      padding:10px 14px;min-width:0}
-    .stat:last-child{border-bottom:none}
-    .stat b{font-size:18px}
-    .stat span{font-size:12px}
-    .box{padding:14px;margin-bottom:14px;border-radius:3px}
-    /* 两个 tab 平分一行，触控目标 ≥44px */
-    .tabs{gap:6px}
-    .tab{flex:1;text-align:center;padding:10px 6px;font-size:14px}
-    /* 输入框与按钮竖排，按钮全宽；input 用 16px 防 iOS 聚焦自动放大 */
-    .row{flex-direction:column;gap:8px}
-    input[type=text]{width:100%;font-size:16px;padding:12px 14px}
-    button.go{width:100%;padding:13px;font-size:16px}
-    /* 示例词链接换行成易点块 */
-    .hint{font-size:12px;line-height:2}
-    .hint a{display:inline-block;margin:0 12px 2px 0;padding:3px 0}
-    .card{padding:12px 14px}
-    .card .hd{flex-direction:column;align-items:flex-start;gap:2px}
-    .card .txt{font-size:14.5px;line-height:1.85}
-    .answer{padding:14px;font-size:14.5px;line-height:1.85}
-    .foot{font-size:11px;line-height:1.8;margin-top:20px}
-  }
+  .askbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;
+    box-shadow:0 6px 20px rgba(43,38,32,.08)}
+  .askbox label{font-size:12px;color:var(--muted);display:block;margin-bottom:8px;letter-spacing:1px}
+  textarea{width:100%;min-height:76px;resize:none;background:var(--bg2);color:var(--ink);
+    border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;line-height:1.6;
+    font-family:inherit;outline:none}
+  textarea:focus{border-color:var(--gold)}
+  .go{width:100%;margin-top:10px;background:linear-gradient(135deg,#a97f47,#8a6739);
+    color:#fffdf9;font-size:16px;font-weight:700;letter-spacing:2px;border:none;border-radius:12px;
+    padding:13px;cursor:pointer}
+  .go:active{transform:scale(.985)}
+  .go[disabled]{opacity:.55;cursor:default}
+  .modebar{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .mode{background:var(--bg2);border:1px solid var(--line);color:var(--ink2);
+    font-size:12px;padding:6px 14px;border-radius:18px;cursor:pointer;font-family:inherit}
+  .mode.on{background:var(--gold);border-color:var(--gold);color:#fffdf9;font-weight:700}
+  .modetip{font-size:11px;color:var(--muted);margin-left:auto}
+
+  .chips{margin-top:16px}
+  .chips h2{font-size:12px;color:var(--muted);font-weight:400;letter-spacing:1px;margin:0 0 8px}
+  .chip{display:inline-block;background:var(--card2);border:1px solid var(--line);color:var(--ink2);
+    font-size:13px;padding:8px 12px;border-radius:20px;margin:0 8px 8px 0;cursor:pointer}
+  .chip:active{background:var(--line)}
+
+  .result{margin-top:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:16px;margin-bottom:14px;box-shadow:0 4px 14px rgba(43,38,32,.07)}
+  .themehd{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .tag{background:var(--gold);color:#fffdf9;font-size:11px;font-weight:700;
+    padding:2px 9px;border-radius:6px;letter-spacing:1px}
+  .theme-title{font-size:15px;color:var(--gold2);font-weight:600}
+  .sec{margin:0 0 12px}
+  .sec-label{font-size:12px;color:var(--muted);letter-spacing:1px;margin-bottom:4px;
+    border-left:3px solid var(--gold);padding-left:8px}
+  .sec-body{font-size:14.5px;color:var(--ink2)}
+  .event{background:var(--bg2);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;margin:8px 0}
+  .event .ev-name{font-size:14px;color:var(--ink);font-weight:600}
+  .ev-vol{font-size:11px;color:var(--blue);margin-left:6px}
+  .ev-in{font-size:10px;padding:1px 6px;border-radius:5px;margin-left:6px}
+  .ev-in.yes{color:var(--green);border:1px solid var(--green)}
+  .ev-in.no{color:var(--red);border:1px solid var(--red)}
+  .ev-in.bg{color:var(--blue);border:1px solid var(--blue)}
+  .event .kv{font-size:13px;color:var(--ink2);margin-top:5px}
+  .event .kv b{color:var(--muted);font-weight:400}
+  .advice{background:rgba(176,141,87,.10);border:1px solid rgba(176,141,87,.35);
+    border-radius:10px;padding:12px;font-size:14px;color:var(--ink)}
+  .contemp{background:rgba(60,90,128,.06);border:1px solid rgba(60,90,128,.28);
+    border-radius:10px;padding:12px;font-size:13.5px;color:var(--ink2)}
+  .contemp .nohist{display:inline-block;font-size:10px;color:var(--blue);
+    border:1px solid var(--blue);border-radius:5px;padding:1px 6px;margin-right:6px}
+  .rawanswer{white-space:pre-wrap;font-size:14px;color:var(--ink2);word-break:break-word}
+  .refuse{color:var(--red);border-color:rgba(165,56,46,.4)}
+  .loading{text-align:center;color:var(--muted);padding:30px}
+  .note{font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px}
+  /* 脑图 */
+  .mapsec{margin-top:14px}
+  .mapbtn{width:100%;background:var(--card2);border:1px solid var(--gold);color:var(--gold2);
+    font-size:14px;font-weight:600;border-radius:12px;padding:11px;cursor:pointer;font-family:inherit}
+  .mapbtn:active{background:var(--line)}
+  .mapwrap{display:none;margin-top:10px;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:10px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .mapwrap svg{display:block}
+  .foot{text-align:center;font-size:11px;color:var(--muted);padding:10px 18px 30px;line-height:1.8}
+  .foot b{color:var(--gold2);font-weight:400}
+  /* 桌面浏览器打开时居中限宽，保持手机版观感 */
+  .top,.stats,.wrap,.foot{max-width:780px;margin-left:auto;margin-right:auto}
+  .foot a{color:var(--gold2);text-decoration:none;border-bottom:1px dotted var(--gold2)}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>資治通鑑 <span style="font-size:16px;color:var(--muted)">· 企业管理知识库</span>
-      <span class="badge">MVP 1.0</span></h1>
-    <div class="sub">原文可溯源 · 解读不杜撰 · 场景可调用　｜　底本：四部丛刊影印宋本（公有领域）　｜　<a href="/h5" style="color:var(--accent)">手机版（H5）</a></div>
-  </header>
-
-  <div class="stats" id="stats"></div>
-
-  <div class="box">
-    <div class="tabs">
-      <button class="tab on" id="tab-search">原文检索</button>
-      <button class="tab" id="tab-ask">史事问答 · 管理情境</button>
-    </div>
-    <div class="row">
-      <input type="text" id="q" placeholder="输入关键词，如：秦王使甘茂伐韩 / 贞明三年蜀主 / 戊" autocomplete="off">
-      <button class="go" id="go">检索</button>
-    </div>
-    <div class="hint">试试（原文）：
-      <a onclick="run('秦王使甘茂伐韩')">秦王使甘茂伐韩</a>
-      <a onclick="run('贞明三年蜀主')">贞明三年蜀主</a>
-      <a onclick="run('甘茂')">甘茂</a>
-      <a onclick="run('赵武灵王')">赵武灵王</a>
-    </div>
-    <div class="hint">试试（管理情境，切到问答页）：
-      <a onclick="switchTab('ask');run('退休元老挂帅怎么安排')">退休元老挂帅怎么安排</a>
-      <a onclick="switchTab('ask');run('在职智库处长能不能持股')">在职智库处长能不能持股</a>
-      <a onclick="switchTab('ask');run('参股不控股怎么控制')">参股不控股怎么控制</a>
-    </div>
-  </div>
-
-  <div id="result"></div>
-
-  <div class="foot">
-    混合检索：bigram 词法召回 + LSA 语义召回 → RRF 融合　｜　
-    当前语料覆盖 5 个卷段（周秦/汉/魏晋南北朝/隋唐/五代），未覆盖的史实将拒答<br>
-    本库只输出原文片段与溯源定位，管理解读需人工基于史实撰写
+<div class="top">
+  <h1>資治通鑑<small>企业管理知识库 · 管理情境问答</small></h1>
+  <div class="badges">
+    <span class="badge">史实可溯源</span>
+    <span class="badge">解读不杜撰</span>
+    <span class="badge">无据拒答</span>
   </div>
 </div>
 
+<div class="stats" id="stats"></div>
+
+<div class="wrap">
+  <div class="askbox">
+    <label>描述你遇到的治理问题</label>
+    <textarea id="q" placeholder="例：退休元老挂帅怎么安排？三个股东闹派系怎么办？"></textarea>
+    <div class="modebar">
+      <button class="mode on" id="mode-l0" type="button">本地检索</button>
+      <button class="mode" id="mode-llm" type="button">AI 导读</button>
+      <span class="modetip" id="modetip">原文直出 · 断网可用</span>
+    </div>
+    <button class="go" id="go">问 史</button>
+  </div>
+
+  <div class="chips">
+    <h2>试试这些情境</h2>
+    <div id="chips"></div>
+  </div>
+
+  <div class="result" id="result"></div>
+</div>
+
+<div class="foot">
+  底本：四部丛刊影印宋本（公有领域）· 全文 bigram 词法 + LSA 语义混合检索<br>
+  命中案例卡优先，未命中回退原文检索；<b>当代印证为非史实，仅作管理对照</b><br>
+  历史条目标注：已入库＝可溯源原文；背景注＝非本库原句；待补卷＝引用前须补卷核对<br>
+  <a href="/desktop">切换到桌面版</a>
+</div>
+
 <script>
-let mode = 'search';
 const $ = id => document.getElementById(id);
+const EXAMPLES = [
+  "退休元老挂帅怎么安排",
+  "在职智库处长能不能持股",
+  "参股不控股怎么控制",
+  "三个股东合伙内耗 派系斗争怎么办",
+  "关键岗位交接班怎么平稳过渡"
+];
 
-$('tab-search').onclick = () => switchTab('search');
-$('tab-ask').onclick = () => switchTab('ask');
-$('go').onclick = () => run($('q').value);
-$('q').onkeydown = e => { if(e.key==='Enter') run($('q').value); };
+function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&','<':'<','>':'>'}[c]));}
 
-function switchTab(m){
-  mode = m;
-  $('tab-search').classList.toggle('on', m==='search');
-  $('tab-ask').classList.toggle('on', m==='ask');
-  $('go').textContent = m==='search' ? '检索' : '问答';
-  $('result').innerHTML = '';
+function renderChips(){
+  $('chips').innerHTML = EXAMPLES.map(q=>`<span class="chip" data-q="${esc(q)}">${esc(q)}</span>`).join('');
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>ask(c.dataset.q));
 }
 
-async function run(q){
-  q = (q||'').trim(); if(!q) return;
-  $('q').value = q;
-  $('result').innerHTML = '<div class="loading">检索中…</div>';
-  $('go').disabled = true;
-  try{
-    const ep = mode==='search' ? '/api/search' : '/api/ask';
-    const r = await fetch(ep, {method:'POST', headers:{'Content-Type':'application/json'},
-                               body:JSON.stringify({q})});
-    const data = await r.json();
-    if(mode==='search') renderSearch(data); else renderAsk(data);
-  }catch(e){
-    $('result').innerHTML = '<div class="answer refuse">服务不可用：'+e.message+'</div>';
-  }finally{ $('go').disabled = false; }
-}
+// 把引擎返回的案例卡纯文本渲染成分区卡片；原文/拒答回退为 pre-wrap
+function renderAnswer(data){
+  const text = data.text || '';
+  const themes = data.themes || [];
 
-function renderSearch(data){
-  const rs = data.results || [];
-  if(!rs.length){
-    $('result').innerHTML = '<div class="answer refuse">未检索到相关记载。请补充卷次/人物/年份，或换用原文关键词。</div>';
-    return;
+  // 原文检索结果 或 拒答：保留原排版
+  if(!data.theme){
+    let h = `<div class="card ${data.ok?'':'refuse'}"><div class="rawanswer">${esc(text)}</div></div>`;
+    if(data.map) h += mapBlock();
+    return h;
   }
-  $('result').innerHTML = '<div class="hint" style="margin-bottom:14px">命中 '+rs.length+
-    ' 个知识单元（按相关度排序）</div>' + rs.map((r,i) => `
-    <div class="card">
-      <div class="hd"><span><span class="tag">${r.seg}</span>${r.vol}</span>
-        <span class="score">相关度 ${r.score}</span></div>
-      <div class="txt">${esc(r.excerpt || r.text)}</div>
-      <div class="src">溯源：djvu 第 ${r.page} 叶　·　${r.uid}
-        <br>底本：${esc(r.source_ver)}</div>
-    </div>`).join('');
+
+  // 案例卡：按块解析
+  const blocks = text.split(/\n(?=〔\d+〕)/).filter(x=>x.trim());
+  let html = '';
+  blocks.forEach((b,i)=>{
+    const titleM = b.match(/〔\d+〕([^\n]+)/);
+    const title = titleM ? titleM[1] : (themes[i]?.title || '案例卡');
+    let body = b;
+
+    // 拆各段
+    const situation = grab(body, /情境[：:]\s*([^\n]+)/);
+    const events = grabAll(body, /·\s*([^\n]+（卷[^\n]+)\n(?:\s+处置[：:][^\n]*\n?\s+边界[：:][^\n]*)/g);
+    const eventLines = body.split('\n').filter(l=>/^\s*·\s*/.test(l));
+    const advice = grab(body, /▶\s*对本局[：:]\s*([\s\S]*?)(?=\n\s*◆|\n\s*【|$)/);
+    const contemp = grab(body, /◆\s*当代印证[^\n]*[：:]\s*([\s\S]*?)(?=\n\s*【|$)/);
+    const note = grab(body, /【说明】[^\n]*/);
+
+    html += `<div class="card">
+      <div class="themehd"><span class="tag">案例卡</span><span class="theme-title">${esc(title)}</span></div>`;
+
+    if(situation) html += `<div class="sec"><div class="sec-label">情境</div><div class="sec-body">${esc(situation)}</div></div>`;
+
+    if(eventLines.length){
+      html += `<div class="sec"><div class="sec-label">史事</div>`;
+      eventLines.forEach(line=>{
+        const clean = line.replace(/^\s*·\s*/,'');
+        // 三态溯源徽标：已入库 / 背景注（非库文）/ 待补卷
+        const isBg = /背景注/.test(clean);
+        const inb = /已入库/.test(clean);
+        const badge = inb ? '已入库' : (isBg ? '背景注' : '待补卷');
+        const parts = clean.split(/（卷/);
+        const name = parts[0] || clean;
+        const volm = clean.match(/（卷[^）]+）/);
+        const vol = volm ? volm[0].slice(1,-1) : '';
+        html += `<div class="event">
+          <div class="ev-name">${esc(name)}<span class="ev-vol">${esc(vol)}</span>
+            <span class="ev-in ${inb?'yes':(isBg?'bg':'no')}">${badge}</span></div>`;
+        // 该史事下的处置/边界：从该行之后到下一 · 之前
+        const idx = body.indexOf(line);
+        const tail = body.slice(idx + line.length);
+        const nextEv = tail.search(/\n\s*·\s*/);
+        const seg = nextEv >= 0 ? tail.slice(0,nextEv) : tail;
+        const handling = grab(seg, /处置[：:]\s*([^\n]+)/);
+        const boundary = grab(seg, /边界[：:]\s*([^\n]+)/);
+        if(handling) html += `<div class="kv"><b>处置：</b>${esc(handling)}</div>`;
+        if(boundary) html += `<div class="kv"><b>边界：</b>${esc(boundary)}</div>`;
+        html += `</div>`;
+      });
+      html += `</div>`;
+    }
+
+    if(advice) html += `<div class="sec"><div class="sec-label">对本局</div><div class="advice">${esc(advice.trim())}</div></div>`;
+    if(contemp) html += `<div class="sec"><div class="sec-label">当代印证</div><div class="contemp"><span class="nohist">非史实</span>${esc(contemp.trim())}</div></div>`;
+    if(note) html += `<div class="note">${esc(note)}</div>`;
+    html += `</div>`;
+  });
+  if(data.map) html += mapBlock();
+  return html || `<div class="card"><div class="rawanswer">${esc(text)}</div></div>`;
 }
 
-function renderAsk(data){
-  const badge = data.theme
-    ? '<div class="hint" style="margin-bottom:10px">命中标题 <b>'+esc((data.themes||[]).map(t=>t.title).join(' / '))+'</b>（管理情境案例卡）</div>'
-    : '';
-  $('result').innerHTML = badge +
-    '<div class="answer'+(data.ok?'':' refuse')+'">'+esc(data.text).replace(/\n/g,'<br>')+'</div>' +
-    (data.sources && data.sources.length ?
-    '<div class="hint" style="margin-top:10px">依据 '+data.sources.length+' 条原文片段：'+
-    data.sources.map(s=>s.cite).join('；')+'</div>' : '') +
-    (data.map ? '<button class="mapbtn" id="mapbtn" onclick="toggleMap()">显示脑图</button>'+
-                '<div class="mapwrap" id="mapwrap"></div>' : '');
-  window._map = data.map || null;
-  const w = $('mapwrap'); if(w){ w.innerHTML=''; w.style.display='none'; }
-  const b = $('mapbtn'); if(b) b.textContent = '显示脑图';
-  // 脑图默认展开：渲染后直接铺开，不再等用户点按钮（无 map 时保持隐藏）
-  if(window._map && window._map.branches && window._map.branches.length){
-    toggleMap();
-  }
+function mapBlock(){
+  return `<div class="mapsec"><button class="mapbtn" id="mapbtn" onclick="toggleMap()">显示脑图</button>`+
+         `<div class="mapwrap" id="mapwrap"></div></div>`;
 }
-
 function toggleMap(){
   const w = $('mapwrap'); if(!w || !window._map) return;
-  if(w.style.display === 'block'){
-    w.style.display = 'none'; $('mapbtn').textContent = '显示脑图'; return;
-  }
+  if(w.style.display === 'block'){ w.style.display = 'none'; $('mapbtn').textContent = '显示脑图'; return; }
   renderMindmap(window._map, w);
   w.style.display = 'block'; $('mapbtn').textContent = '收起脑图';
 }
 
-/* ---- 零依赖 SVG 脑图渲染器（不引 CDN，断网可用；移动端横向滚动） ---- */
+function grab(s, re){ const m = s.match(re); if(!m) return ''; return (m[1]!==undefined ? m[1] : m[0]).trim(); }
+function grabAll(s, re){ return s.match(re) || []; }
+
+/* ---- 零依赖 SVG 脑图渲染器（不引 CDN，断网可用；窄屏横向滚动） ---- */
+function escX(s){ return (s||'').replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
 function txtW(s, fs){ let w=0; for(const ch of (s||'')) w += ch.charCodeAt(0)>255 ? fs : fs*0.55; return w; }
 function wrapTxt(s, maxChars){
   s = (s||'').trim(); if(!s) return [];
@@ -234,29 +254,24 @@ function wrapTxt(s, maxChars){
 }
 function renderMindmap(map, el){
   if(!map || !map.branches || !map.branches.length){
-    el.innerHTML = '<div class="answer refuse">无可结构化数据，无法生成脑图。</div>'; return;
+    el.innerHTML = '<div class="note">无可结构化数据，无法生成脑图。</div>'; return;
   }
-  const FS=13, SFS=11, PAD=10, HGAP=54, VGAP=14, MAXW=252, NAME_LH=19, SUB_LH=15;
+  const FS=12, SFS=10.5, PAD=9, HGAP=44, VGAP=12, MAXW=216, NAME_LH=18, SUB_LH=14;
   const st = getComputedStyle(document.body);
   const ink=st.getPropertyValue('--ink').trim()||'#2b2620';
   const muted=st.getPropertyValue('--muted').trim()||'#7a7064';
   const line=st.getPropertyValue('--line').trim()||'#e5ded2';
-  const surf=st.getPropertyValue('--surface').trim()||'#fffdf9';
-  const accent=st.getPropertyValue('--accent').trim()||'#8c2f26';
+  const surf=st.getPropertyValue('--card').trim()||'#fffdf9';
+  const accent=st.getPropertyValue('--gold2').trim()||'#8a6a3a';
   const gold=st.getPropertyValue('--gold').trim()||'#b08d57';
-  function mk(name, sub, children){
-    const maxChars = Math.max(8, Math.floor((MAXW-PAD*2)/(SFS*0.98)));
+  function mk(name, sub, branches){
+    const maxChars = Math.max(7, Math.floor((MAXW-PAD*2)/(SFS*0.98)));
     const subs = wrapTxt(sub, maxChars);
-    const w = Math.max(Math.min(txtW(name,FS)+PAD*2+6, MAXW), 130);
+    const w = Math.max(Math.min(txtW(name,FS)+PAD*2+6, MAXW), 112);
     const h = PAD*2 + NAME_LH + subs.length*SUB_LH + 2;
-    return {name, children: children||[], w, h, subs};
+    return {name, children: (branches||[]).map(b=>mk(b.name, b.sub||'', b.children)), w, h, subs};
   }
-  function build(name, sub, branches){
-    const n = mk(name, sub, branches);
-    n.children = (branches||[]).map(b => build(b.name, b.sub||'', b.children));
-    return n;
-  }
-  const root = build(map.root || '检索结果', '', map.branches);
+  const root = mk(map.root || '检索结果', '', map.branches);
   function lay(n){ if(!n.children.length){ n._h=n.h; return n._h; }
     let ch=0; for(const c of n.children) ch += lay(c);
     n._h = Math.max(n.h, ch + VGAP*(n.children.length-1)); return n._h; }
@@ -276,7 +291,7 @@ function renderMindmap(map, el){
   let W=0, H=0;
   (function scan(n){ W=Math.max(W,n.x+n.w); H=Math.max(H,n.y+n.h/2);
     if(n.children) n.children.forEach(scan); })(root);
-  W+=36; H+=36;
+  W+=30; H+=30;
   const s=[];
   function conn(n){ if(!n.children.length) return;
     for(const c of n.children){
@@ -289,26 +304,58 @@ function renderMindmap(map, el){
     s.push('<rect x="'+cx+'" y="'+(cy-n.h/2)+'" width="'+n.w+'" height="'+n.h+
       '" rx="7" fill="'+surf+'" stroke="'+col+'" stroke-width="1.2"/>');
     let ty = cy - n.h/2 + PAD + NAME_LH*0.82;
-    s.push('<text x="'+(cx+PAD)+'" y="'+ty+'" font-size="'+FS+'" fill="'+ink+'" font-weight="600">'+esc(n.name)+'</text>');
+    s.push('<text x="'+(cx+PAD)+'" y="'+ty+'" font-size="'+FS+'" fill="'+ink+'" font-weight="600">'+escX(n.name)+'</text>');
     n.subs.forEach((ss,i)=>{ s.push('<text x="'+(cx+PAD)+'" y="'+(ty+(i+1)*SUB_LH)+
-      '" font-size="'+SFS+'" fill="'+muted+'">'+esc(ss)+'</text>'); });
-    const ncol = depth===0 ? accent : (depth===1 ? gold : line);
+      '" font-size="'+SFS+'" fill="'+muted+'">'+escX(ss)+'</text>'); });
     n.children.forEach(c=>nodes(c, depth===0?gold:line, depth+1));
   }
   nodes(root, accent, 0);
-  el.innerHTML = '<div class="hint" style="margin-bottom:8px">脑图 · 检索结果结构化视图（节点可溯源到卷次/单元）</div>'+
+  el.innerHTML = '<div class="note" style="margin:0 0 8px">脑图 · 检索结果结构化视图（节点可溯源到卷次/单元，可横向滑动）</div>'+
     '<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.ceil(W)+'" height="'+Math.ceil(H)+'" style="max-width:none">'+s.join('')+'</svg>';
 }
 
-function esc(s){ return (s||'').replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+let MODE = 'l0';   // 'l0' 本地检索 | 'llm' 公网 AI 导读
+function setMode(m){
+  MODE = m;
+  $('mode-l0').classList.toggle('on', m==='l0');
+  $('mode-llm').classList.toggle('on', m==='llm');
+  $('modetip').textContent = m==='l0' ? '原文直出 · 断网可用' : '经公网模型 · 提问会外发';
+}
+$('mode-l0').onclick = ()=>setMode('l0');
+$('mode-llm').onclick = ()=>setMode('llm');
+
+async function ask(q){
+  q = (q||'').trim(); if(!q) return;
+  $('q').value = q;
+  $('result').innerHTML = `<div class="loading">${MODE==='llm'?'AI 导读中（约需数秒）…':'检索中…'}</div>`;
+  $('go').disabled = true;
+  try{
+    const url = MODE==='llm' ? '/api/ask-llm' : '/api/ask';
+    const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(MODE==='llm' ? {q, llm:true} : {q})});
+    const data = await r.json();
+    window._map = data.map || null;
+    $('result').innerHTML = renderAnswer(data);
+    // 脑图默认展开（不再等用户点按钮）；仅当存在可结构化 map 时
+    if(window._map && window._map.branches && window._map.branches.length){
+      toggleMap();
+    }
+    $('result').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    $('result').innerHTML = `<div class="card refuse">服务不可用：${esc(e.message)}</div>`;
+  }finally{ $('go').disabled = false; }
+}
+
+$('go').onclick = ()=>ask($('q').value);
 
 fetch('/api/stats').then(r=>r.json()).then(s=>{
   $('stats').innerHTML = `
     <div class="stat"><b>${s.units}</b><span>知识单元</span></div>
     <div class="stat"><b>${s.chars.toLocaleString()}</b><span>原文字数</span></div>
-    <div class="stat"><b>${s.pages}</b><span>影印叶</span></div>
-    <div class="stat"><b>${s.vocab.toLocaleString()}</b><span>索引词表</span></div>`;
-});
+    <div class="stat"><b>${s.pages}</b><span>影印叶</span></div>`;
+}).catch(()=>{});
+
+renderChips();
 </script>
 </body>
 </html>

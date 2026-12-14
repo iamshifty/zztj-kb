@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>资治通鉴 · 企业管理知识库</title>
+<style>
+  :root{
+    --bg:#f7f4ee; --surface:#fffdf9; --ink:#2b2620; --muted:#7a7064;
+    --line:#e5ded2; --accent:#8c2f26; --accent-soft:#f5e8e4;
+    --gold:#b08d57; --green:#3c6b4f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Serif SC","Songti SC","SimSun",serif;line-height:1.7}
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 20px 60px}
+  header{border-bottom:2px solid var(--accent);padding-bottom:18px;margin-bottom:26px}
+  h1{margin:0;font-size:28px;letter-spacing:3px;font-weight:600}
+  .sub{color:var(--muted);font-size:13px;margin-top:8px;letter-spacing:1px}
+  .badge{display:inline-block;background:var(--accent-soft);color:var(--accent);
+    padding:2px 9px;border-radius:3px;font-size:12px;margin-left:8px;letter-spacing:0}
+  .stats{display:flex;gap:0;flex-wrap:wrap;background:var(--surface);
+    border:1px solid var(--line);border-radius:4px;margin-bottom:24px}
+  .stat{flex:1;min-width:120px;padding:14px 18px;border-right:1px solid var(--line)}
+  .stat:last-child{border-right:none}
+  .stat b{display:block;font-size:21px;color:var(--accent);font-family:Georgia,serif}
+  .stat span{font-size:12px;color:var(--muted)}
+  .box{background:var(--surface);border:1px solid var(--line);border-radius:4px;
+    padding:20px;margin-bottom:20px}
+  .tabs{display:flex;gap:4px;margin-bottom:16px}
+  .tab{padding:7px 18px;cursor:pointer;border:1px solid var(--line);
+    background:transparent;color:var(--muted);font-family:inherit;font-size:14px;
+    border-radius:3px 3px 0 0}
+  .tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .row{display:flex;gap:10px}
+  input[type=text]{flex:1;padding:11px 14px;border:1px solid var(--line);
+    border-radius:3px;font-family:inherit;font-size:15px;background:#fff;outline:none}
+  input[type=text]:focus{border-color:var(--accent)}
+  button.go{padding:11px 26px;background:var(--accent);color:#fff;border:none;
+    border-radius:3px;cursor:pointer;font-family:inherit;font-size:15px}
+  button.go:hover{background:#75261f}
+  button.go:disabled{opacity:.5;cursor:wait}
+  .hint{font-size:12px;color:var(--muted);margin-top:10px}
+  .hint a{color:var(--accent);cursor:pointer;margin-right:12px;text-decoration:none;
+    border-bottom:1px dotted var(--accent)}
+  .card{border-left:3px solid var(--gold);background:#fff;padding:14px 18px;
+    margin-bottom:12px;border-radius:0 3px 3px 0}
+  .card .hd{display:flex;justify-content:space-between;font-size:12px;
+    color:var(--muted);margin-bottom:8px}
+  .card .txt{font-size:15px;line-height:1.9}
+  .card .src{font-size:11px;color:var(--gold);margin-top:10px;
+    border-top:1px dashed var(--line);padding-top:8px}
+  .score{font-family:Georgia,serif;color:var(--accent)}
+  .answer{background:#fff;border:1px solid var(--line);border-radius:3px;
+    padding:18px 20px;white-space:pre-wrap;font-size:15px;line-height:1.95}
+  .answer.refuse{border-left:3px solid var(--muted);color:var(--muted)}
+  .loading{color:var(--muted);font-size:13px;padding:10px 0}
+  .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:30px;
+    padding-top:18px;border-top:1px solid var(--line)}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:2px;
+    background:#f0ece4;color:var(--muted);margin-right:6px}
+  /* 脑图按钮与容器 */
+  .mapbtn{margin-top:12px;padding:8px 18px;background:var(--surface);color:var(--accent);
+    border:1px solid var(--accent);border-radius:3px;cursor:pointer;
+    font-family:inherit;font-size:13px}
+  .mapbtn:hover{background:var(--accent-soft)}
+  .mapwrap{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:3px;
+    padding:12px;overflow-x:auto;display:none}
+  .mapwrap svg{display:block}
+
+  /* ============ 移动端适配（≤640px 窄屏重排；桌面布局不变）============ */
+  @media (max-width:640px){
+    .wrap{padding:18px 14px 40px}
+    header{padding-bottom:12px;margin-bottom:18px}
+    h1{font-size:21px;letter-spacing:1px}
+    h1 span[style]{font-size:14px !important}
+    .sub{font-size:12px;letter-spacing:0;line-height:1.8}
+    .badge{margin-left:6px}
+    /* 统计条：横排四格改竖排列表，手机上读数更清爽 */
+    .stats{display:block;margin-bottom:16px}
+    .stat{display:flex;align-items:baseline;justify-content:space-between;
+      border-right:none;border-bottom:1px solid var(--line);
+      padding:10px 14px;min-width:0}
+    .stat:last-child{border-bottom:none}
+    .stat b{font-size:18px}
+    .stat span{font-size:12px}
+    .box{padding:14px;margin-bottom:14px;border-radius:3px}
+    /* 两个 tab 平分一行，触控目标 ≥44px */
+    .tabs{gap:6px}
+    .tab{flex:1;text-align:center;padding:10px 6px;font-size:14px}
+    /* 输入框与按钮竖排，按钮全宽；input 用 16px 防 iOS 聚焦自动放大 */
+    .row{flex-direction:column;gap:8px}
+    input[type=text]{width:100%;font-size:16px;padding:12px 14px}
+    button.go{width:100%;padding:13px;font-size:16px}
+    /* 示例词链接换行成易点块 */
+    .hint{font-size:12px;line-height:2}
+    .hint a{display:inline-block;margin:0 12px 2px 0;padding:3px 0}
+    .card{padding:12px 14px}
+    .card .hd{flex-direction:column;align-items:flex-start;gap:2px}
+    .card .txt{font-size:14.5px;line-height:1.85}
+    .answer{padding:14px;font-size:14.5px;line-height:1.85}
+    .foot{font-size:11px;line-height:1.8;margin-top:20px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>資治通鑑 <span style="font-size:16px;color:var(--muted)">· 企业管理知识库</span>
+      <span class="badge">MVP 1.0</span></h1>
+    <div class="sub">原文可溯源 · 解读不杜撰 · 场景可调用　｜　底本：四部丛刊影印宋本（公有领域）　｜　<a href="/" style="color:var(--accent)">手机版（H5）</a></div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="box">
+    <div class="tabs">
+      <button class="tab on" id="tab-search">原文检索</button>
+      <button class="tab" id="tab-ask">史事问答 · 管理情境</button>
+    </div>
+    <div class="row">
+      <input type="text" id="q" placeholder="输入关键词，如：秦王使甘茂伐韩 / 贞明三年蜀主 / 戊" autocomplete="off">
+      <button class="go" id="go">检索</button>
+    </div>
+    <div class="hint">试试（原文）：
+      <a onclick="run('秦王使甘茂伐韩')">秦王使甘茂伐韩</a>
+      <a onclick="run('贞明三年蜀主')">贞明三年蜀主</a>
+      <a onclick="run('甘茂')">甘茂</a>
+      <a onclick="run('赵武灵王')">赵武灵王</a>
+    </div>
+    <div class="hint">试试（管理情境，切到问答页）：
+      <a onclick="switchTab('ask');run('退休元老挂帅怎么安排')">退休元老挂帅怎么安排</a>
+      <a onclick="switchTab('ask');run('在职智库处长能不能持股')">在职智库处长能不能持股</a>
+      <a onclick="switchTab('ask');run('参股不控股怎么控制')">参股不控股怎么控制</a>
+    </div>
+  </div>
+
+  <div id="result"></div>
+
+  <div class="foot">
+    混合检索：bigram 词法召回 + LSA 语义召回 → RRF 融合　｜　
+    当前语料覆盖 5 个卷段（周秦/汉/魏晋南北朝/隋唐/五代），未覆盖的史实将拒答<br>
+    本库只输出原文片段与溯源定位，管理解读需人工基于史实撰写
+  </div>
+</div>
+
+<script>
+let mode = 'search';
+const $ = id => document.getElementById(id);
+
+$('tab-search').onclick = () => switchTab('search');
+$('tab-ask').onclick = () => switchTab('ask');
+$('go').onclick = () => run($('q').value);
+$('q').onkeydown = e => { if(e.key==='Enter') run($('q').value); };
+
+function switchTab(m){
+  mode = m;
+  $('tab-search').classList.toggle('on', m==='search');
+  $('tab-ask').classList.toggle('on', m==='ask');
+  $('go').textContent = m==='search' ? '检索' : '问答';
+  $('result').innerHTML = '';
+}
+
+async function run(q){
+  q = (q||'').trim(); if(!q) return;
+  $('q').value = q;
+  $('result').innerHTML = '<div class="loading">检索中…</div>';
+  $('go').disabled = true;
+  try{
+    const ep = mode==='search' ? '/api/search' : '/api/ask';
+    const r = await fetch(ep, {method:'POST', headers:{'Content-Type':'application/json'},
+                               body:JSON.stringify({q})});
+    const data = await r.json();
+    if(mode==='search') renderSearch(data); else renderAsk(data);
+  }catch(e){
+    $('result').innerHTML = '<div class="answer refuse">服务不可用：'+e.message+'</div>';
+  }finally{ $('go').disabled = false; }
+}
+
+function renderSearch(data){
+  const rs = data.results || [];
+  if(!rs.length){
+    $('result').innerHTML = '<div class="answer refuse">未检索到相关记载。请补充卷次/人物/年份，或换用原文关键词。</div>';
+    return;
+  }
+  $('result').innerHTML = '<div class="hint" style="margin-bottom:14px">命中 '+rs.length+
+    ' 个知识单元（按相关度排序）</div>' + rs.map((r,i) => `
+    <div class="card">
+      <div class="hd"><span><span class="tag">${r.seg}</span>${r.vol}</span>
+        <span class="score">相关度 ${r.score}</span></div>
+      <div class="txt">${esc(r.excerpt || r.text)}</div>
+      <div class="src">溯源：djvu 第 ${r.page} 叶　·　${r.uid}
+        <br>底本：${esc(r.source_ver)}</div>
+    </div>`).join('');
+}
+
+function renderAsk(data){
+  const badge = data.theme
+    ? '<div class="hint" style="margin-bottom:10px">命中标题 <b>'+esc((data.themes||[]).map(t=>t.title).join(' / '))+'</b>（管理情境案例卡）</div>'
+    : '';
+  $('result').innerHTML = badge +
+    '<div class="answer'+(data.ok?'':' refuse')+'">'+esc(data.text).replace(/\n/g,'<br>')+'</div>' +
+    (data.sources && data.sources.length ?
+    '<div class="hint" style="margin-top:10px">依据 '+data.sources.length+' 条原文片段：'+
+    data.sources.map(s=>s.cite).join('；')+'</div>' : '') +
+    (data.map ? '<button class="mapbtn" id="mapbtn" onclick="toggleMap()">显示脑图</button>'+
+                '<div class="mapwrap" id="mapwrap"></div>' : '');
+  window._map = data.map || null;
+  const w = $('mapwrap'); if(w){ w.innerHTML=''; w.style.display='none'; }
+  const b = $('mapbtn'); if(b) b.textContent = '显示脑图';
+  // 脑图默认展开：渲染后直接铺开，不再等用户点按钮（无 map 时保持隐藏）
+  if(window._map && window._map.branches && window._map.branches.length){
+    toggleMap();
+  }
+}
+
+function toggleMap(){
+  const w = $('mapwrap'); if(!w || !window._map) return;
+  if(w.style.display === 'block'){
+    w.style.display = 'none'; $('mapbtn').textContent = '显示脑图'; return;
+  }
+  renderMindmap(window._map, w);
+  w.style.display = 'block'; $('mapbtn').textContent = '收起脑图';
+}
+
+/* ---- 零依赖 SVG 脑图渲染器（不引 CDN，断网可用；移动端横向滚动） ---- */
+function txtW(s, fs){ let w=0; for(const ch of (s||'')) w += ch.charCodeAt(0)>255 ? fs : fs*0.55; return w; }
+function wrapTxt(s, maxChars){
+  s = (s||'').trim(); if(!s) return [];
+  if(s.length <= maxChars) return [s];
+  const out=[]; let cur='';
+  for(const ch of s){ if(cur.length >= maxChars){ out.push(cur); cur=ch; } else cur += ch; }
+  if(cur) out.push(cur); return out;
+}
+function renderMindmap(map, el){
+  if(!map || !map.branches || !map.branches.length){
+    el.innerHTML = '<div class="answer refuse">无可结构化数据，无法生成脑图。</div>'; return;
+  }
+  const FS=13, SFS=11, PAD=10, HGAP=54, VGAP=14, MAXW=252, NAME_LH=19, SUB_LH=15;
+  const st = getComputedStyle(document.body);
+  const ink=st.getPropertyValue('--ink').trim()||'#2b2620';
+  const muted=st.getPropertyValue('--muted').trim()||'#7a7064';
+  const line=st.getPropertyValue('--line').trim()||'#e5ded2';
+  const surf=st.getPropertyValue('--surface').trim()||'#fffdf9';
+  const accent=st.getPropertyValue('--accent').trim()||'#8c2f26';
+  const gold=st.getPropertyValue('--gold').trim()||'#b08d57';
+  function mk(name, sub, children){
+    const maxChars = Math.max(8, Math.floor((MAXW-PAD*2)/(SFS*0.98)));
+    const subs = wrapTxt(sub, maxChars);
+    const w = Math.max(Math.min(txtW(name,FS)+PAD*2+6, MAXW), 130);
+    const h = PAD*2 + NAME_LH + subs.length*SUB_LH + 2;
+    return {name, children: children||[], w, h, subs};
+  }
+  function build(name, sub, branches){
+    const n = mk(name, sub, branches);
+    n.children = (branches||[]).map(b => build(b.name, b.sub||'', b.children));
+    return n;
+  }
+  const root = build(map.root || '检索结果', '', map.branches);
+  function lay(n){ if(!n.children.length){ n._h=n.h; return n._h; }
+    let ch=0; for(const c of n.children) ch += lay(c);
+    n._h = Math.max(n.h, ch + VGAP*(n.children.length-1)); return n._h; }
+  lay(root);
+  function place(n,x,top){
+    n.x=x;
+    if(!n.children.length){ n.y=top+n._h/2; return top+n._h; }
+    let block=0; for(const c of n.children) block += c._h; block += VGAP*(n.children.length-1);
+    let cur=top+(n._h-block)/2, first, last;
+    for(const c of n.children){
+      const cy=cur+c._h/2; if(first===undefined) first=cy; last=cy;
+      cur = place(c, x+n.w+HGAP, cur) + VGAP;
+    }
+    n.y=(first+last)/2; return top+n._h;
+  }
+  place(root, 0, 0);
+  let W=0, H=0;
+  (function scan(n){ W=Math.max(W,n.x+n.w); H=Math.max(H,n.y+n.h/2);
+    if(n.children) n.children.forEach(scan); })(root);
+  W+=36; H+=36;
+  const s=[];
+  function conn(n){ if(!n.children.length) return;
+    for(const c of n.children){
+      const x1=n.x+n.w, y1=n.y, x2=c.x, y2=c.y, mx=(x1+x2)/2;
+      s.push('<path d="M'+x1+' '+y1+' C'+mx+' '+y1+','+mx+' '+y2+','+x2+' '+y2+
+        '" fill="none" stroke="'+line+'" stroke-width="1.3"/>'); conn(c); } }
+  conn(root);
+  function nodes(n, col, depth){
+    const cx=n.x, cy=n.y;
+    s.push('<rect x="'+cx+'" y="'+(cy-n.h/2)+'" width="'+n.w+'" height="'+n.h+
+      '" rx="7" fill="'+surf+'" stroke="'+col+'" stroke-width="1.2"/>');
+    let ty = cy - n.h/2 + PAD + NAME_LH*0.82;
+    s.push('<text x="'+(cx+PAD)+'" y="'+ty+'" font-size="'+FS+'" fill="'+ink+'" font-weight="600">'+esc(n.name)+'</text>');
+    n.subs.forEach((ss,i)=>{ s.push('<text x="'+(cx+PAD)+'" y="'+(ty+(i+1)*SUB_LH)+
+      '" font-size="'+SFS+'" fill="'+muted+'">'+esc(ss)+'</text>'); });
+    const ncol = depth===0 ? accent : (depth===1 ? gold : line);
+    n.children.forEach(c=>nodes(c, depth===0?gold:line, depth+1));
+  }
+  nodes(root, accent, 0);
+  el.innerHTML = '<div class="hint" style="margin-bottom:8px">脑图 · 检索结果结构化视图（节点可溯源到卷次/单元）</div>'+
+    '<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.ceil(W)+'" height="'+Math.ceil(H)+'" style="max-width:none">'+s.join('')+'</svg>';
+}
+
+function esc(s){ return (s||'').replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+fetch('/api/stats').then(r=>r.json()).then(s=>{
+  $('stats').innerHTML = `
+    <div class="stat"><b>${s.units}</b><span>知识单元</span></div>
+    <div class="stat"><b>${s.chars.toLocaleString()}</b><span>原文字数</span></div>
+    <div class="stat"><b>${s.pages}</b><span>影印叶</span></div>
+    <div class="stat"><b>${s.vocab.toLocaleString()}</b><span>索引词表</span></div>`;
+});
+</script>
+</body>
+</html>

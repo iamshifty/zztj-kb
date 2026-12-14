@@ -28,16 +28,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
-        # 默认首页 / 一律给移动端 H5 版（手机优先）；桌面版保留在 /desktop
-        if path in ("/", "/mobile.html"):
-            self._send(200, open(BASE + "/mobile.html", encoding="utf-8").read(),
-                       "text/html; charset=utf-8")
-        # 桌面版（/desktop、/index.html）；/h5、/m 兼容旧入口
-        elif path in ("/desktop", "/index.html"):
+        # 页面路由：index.html 即移动端 H5 版（手机优先，/ 默认给 H5）；
+        # 桌面宽屏版独立为 desktop.html，仅 /desktop 入口。
+        # /h5、/m、/mobile.html 为历史链接兼容，一律回到 H5。
+        if path in ("/", "/index.html", "/mobile.html", "/h5", "/m"):
             self._send(200, open(BASE + "/index.html", encoding="utf-8").read(),
                        "text/html; charset=utf-8")
-        elif path in ("/h5", "/m"):
-            self._send(200, open(BASE + "/mobile.html", encoding="utf-8").read(),
+        elif path == "/desktop":
+            self._send(200, open(BASE + "/desktop.html", encoding="utf-8").read(),
                        "text/html; charset=utf-8")
         elif path == "/api/stats":
             self._send(200, json.dumps(engine.stats(), ensure_ascii=False))
@@ -89,9 +87,9 @@ if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("PORT", 8765))
     ip = lan_ip()
     print(f"《资治通鉴》知识库已启动")
-    print(f"  本机:    http://127.0.0.1:{port}       （桌面版首页）")
-    print(f"  本机H5:  http://127.0.0.1:{port}/h5     （手机/H5 版）")
-    print(f"  手机H5:  http://{ip}:{port}/h5   （同一 WiFi 下扫码/输入）")
+    print(f"  本机:    http://127.0.0.1:{port}       （H5 版首页）")
+    print(f"  本机桌面: http://127.0.0.1:{port}/desktop （桌面宽屏版）")
+    print(f"  手机H5:  http://{ip}:{port}   （同一 WiFi 下扫码/输入）")
     print(f"语料: {len(engine.uids)} 单元, {engine.stats()['chars']} 字")
     print("按 Ctrl+C 停止")
     # 绑定 0.0.0.0：允许局域网内手机访问；Windows 首次可能弹防火墙允许提示
