@@ -19,7 +19,7 @@ docker run -d --name zztj-kb -p 8765:8765 zztj-kb
 
 浏览器打开 `http://127.0.0.1:8765`（手机 H5：`/h5`）。停止：`docker stop zztj-kb`。
 
-容器只依赖 Python 3.13 + numpy，单端口 0.0.0.0。**本仓库不含任何大模型配置与密钥，默认纯本地 L0 运行、断网可用。**
+容器只依赖 Python 3.13 + numpy，单端口 0.0.0.0。**公网大模型为可选增强：不配置即纯本地 L0 运行、断网可用；启用见下文「公网大模型三段式」。**
 
 ### 方式 B：本机 Python
 
@@ -32,14 +32,14 @@ python server.py 8765
 
 零依赖：只需 Python 3 + numpy。不需要 Flask、向量数据库。**公网大模型为可选增强，默认关闭、不配置也能完整离线运行。**
 
-### 公网大模型三段式（可选，agnes-ai.cn）
+### 公网大模型三段式（可选）
 
 默认「本地检索」（L0，断网可用）。手机 H5 可切「AI 导读」，链路为：**大模型语义分析（出检索扩展词）→ 本地知识库检索（命中判定仍由本地引擎做）→ 大模型基于检索结果写导读 + 本地原始证据原样附后**。
 
-- 配置：如需启用，参考 `llm_config.example.json` 在项目根目录自建 `llm_config.local.json`（密钥仅存本地，不硬编码、不进版本库、不进镜像）。缺文件或密钥则自动降级纯本地。
+- 配置：复制 `llm_config.example.json` 为项目根目录下的 `llm_config.local.json`，填入你自己的密钥。缺文件或密钥则自动降级纯本地。
 - 接口：`/api/ask`（L0 原文直出）、`/api/ask-llm`（三段式，`{"q":"...","llm":true/false}`）。
 - 红线：`ok/theme/命中哪张卡/是否有据` 全部由本地 `engine.answer()` 决定；AI 导读若编造证据外的卷次/单元ID/卡ID/史事专名，校验自动回退 L0；无据时拒答句绝不交给模型润色。
-- 回归：`python 知识库/verify_llm.py`（6 条）。改链路或换模型后，须与 `verify_trigger.py` 一起跑。
+- 回归：`python verify_llm.py`（6 条）。改链路或换模型后，须与 `verify_trigger.py` 一起跑。
 - **隐私提醒**：AI 导读模式下提问文本会发往第三方。含真实经营情境（股权、分包、甲方、贵人关系等）的提问请勿使用该模式，或先脱敏。
 
 ## 三、能做什么
@@ -63,31 +63,31 @@ python server.py 8765
 - 史事标〔待补卷〕者，**引用前须补对应卷核对原文**；标〔已入库〕者可在库内回溯。
 - 已补卷（20 卷）：卷三/十二/二十/二十一/二十二/二十五/三十八/四十一/四十二/五十/五十三/五十四/六十六/七十四/九十六/九十七/一百五十/一百九十八/二百/二百七十。其中卷二十五、卷三十八经核实**卷次与目标错位**（卷二十五实为昭帝霍光时期、卷三十八实为王莽天凤三年），案例卡已如实标注"已补的卷 X 实为 Y 时期"。
 - **一个 djvu 含多卷**：`build_kb.py` 已支持"一 djvu 多卷"——按卷首页"資治通鑑卷第X"题块切段，跨卷不断行。卷第四十一/四十二即同源于 `0109_11` djvu，正确切分为卷四十一（页 2–23，12 单元）＋卷四十二（页 44–61，10 单元）。卷次识别须在行过滤（`len>=10`）**之前**执行，否则 9 字题块「資治通鑑卷第四十一」会被误删。
-- 扩充方式：**填 `案例卡/案例卡模板.md` 的五个槽位 → 存为新 JSON 放 `案例卡/` 目录 → 跑 `python 知识库/validate_cards.py <文件>` → 重启服务即自动可检索**。引擎枚举 `案例卡/*.json` 自动发现，无需改代码。
+- 扩充方式：**填 `案例卡/案例卡模板.md` 的五个槽位 → 存为新 JSON 放 `案例卡/` 目录 → 跑 `python validate_cards.py <文件>` → 重启服务即自动可检索**。引擎枚举 `案例卡/*.json` 自动发现，无需改代码。
 
 ### 补卷 → 校验 → 入引擎（标准动作）
 
-补某卷进原文库、让〔待补卷〕史事变为可回溯，固定走这五步。抓取已固化为脚本 `知识库/fetch_volume.py`，不再手写 curl。
+补某卷进原文库、让〔待补卷〕史事变为可回溯，固定走这五步。抓取已固化为脚本 `fetch_volume.py`，不再手写 curl。
 
 ```
-① 抓卷首 1 页核卷次  →  python 知识库/fetch_volume.py --key <K> --djvu <D> --start <P> --pages 1
+① 抓卷首 1 页核卷次  →  python fetch_volume.py --key <K> --djvu <D> --start <P> --pages 1
                           打开 raw/<K>_<D>_<P>.txt 看卷首标题，确认与目标卷一致（防卷次错位：
                           曾把卷二十五当卫青、卷三十八当七国之乱，实为昭帝/王莽）
-② 抓整卷            →  python 知识库/fetch_volume.py --key <K> --djvu <D> --start <P> --pages 20 --vol 卷第X
+② 抓整卷            →  python fetch_volume.py --key <K> --djvu <D> --start <P> --pages 20 --vol 卷第X
                           （卷首约 18–20 页；失败页不写文件，须重抓补齐）
 ③ 登记两处映射      →  .测速样本.ref/parse_offline.py 的 SEG 加  "<K>": ("<段>", "卷第X")
-                        知识库/build_kb.py 的 VOLNUM 加  "卷第X": <N>
-④ 重建库 + 校验卡   →  python 知识库/build_kb.py
-                        python 知识库/validate_cards.py 知识库/案例卡/*.json   （把已补卷对应史事 ingested 改 true 后跑）
-⑤ 重启服务          →  python 知识库/server.py 8765
+                        build_kb.py 的 VOLNUM 加  "卷第X": <N>
+④ 重建库 + 校验卡   →  python build_kb.py
+                        python validate_cards.py 案例卡/*.json   （把已补卷对应史事 ingested 改 true 后跑）
+⑤ 重启服务          →  python server.py 8765
 ```
 
 - **关键坑：卷次错位。** 维基 djvu 文件序号（key）≠ 卷次；同一 key 内不同 djvu 文件对应不同卷。补卷前先抓 1 页核卷首，是防"虚标可回溯"的最后一道关。
 - **校验器会兜底：** 第④步的 `validate_cards.py` 直接读引擎实际入库卷次判定 `ingested`，若某史事标 true 但对应卷没真正入库，会报 [FAIL]——这就是"防虚标"的工程落地。
-- 查已知 key→djvu→卷次对照：`python 知识库/fetch_volume.py --list`。
+- 查已知 key→djvu→卷次对照：`python fetch_volume.py --list`。
 - 新情境的口语触发词写在卡片 JSON 的 `_situation_map` 字段（引擎自动合并），不必改 `engine.py`。
 - 校验器自动检查：必填槽位、关键词 8–15 个、史事 3–5 条、每条带卷次+处置+边界、`ingested` 与原文库卷次一致（防"虚标可回溯"）、id 不冲突。
-- **红线校验**：`validate_cards.py` 只查结构与 ingested 一致性，**不校验引文是否真在库、年份是否真伪**（合规专家明确指出此缺口）。补上的是 `verify_quotes.py`——逐条 SQL 核验每条『…』引文在库（繁简归一＋异体折叠后三级判定：hit 全命中/wording 前缀命中但措辞或异体不符/absent 库内无此引文）、年份与库内纪年比对、卷次存在。跑：`python 知识库/verify_quotes.py`（退出码：有 DANGER→1、仅 INFO/CONTEXT→0、干净→2）。**改任何卡后必跑**。
+- **红线校验**：`validate_cards.py` 只查结构与 ingested 一致性，**不校验引文是否真在库、年份是否真伪**（合规专家明确指出此缺口）。补上的是 `verify_quotes.py`——逐条 SQL 核验每条『…』引文在库（繁简归一＋异体折叠后三级判定：hit 全命中/wording 前缀命中但措辞或异体不符/absent 库内无此引文）、年份与库内纪年比对、卷次存在。跑：`python verify_quotes.py`（退出码：有 DANGER→1、仅 INFO/CONTEXT→0、干净→2）。**改任何卡后必跑**。
 - **当代印证维度**（推荐槽位 `contemporary`，渲染为「◆ 当代印证 [非史实]：…」）：每条卡可加一个当代商业案例做管理对照，是"史事→管理启示→当代印证"链条最后一环。**当代案例只进案例卡（管理主题层），绝不进原文库**——原文库是纯古籍、要溯源、要 verified；当代案例标注"非史实"，仅作对照。
 
 ## 四、当前语料边界（重要）
@@ -109,7 +109,7 @@ python server.py 8765
 | `verify_quotes.py` | 红线校验器：引文在库（繁简归一+异体折叠）/ingested 一致/卷次存在/年份真伪，三级判定（hit/wording/absent） |
 | `verify_trigger.py` | 触发层回归：17 条问句验首卡准确率/串台率/误认率，改卡或调参后必跑 |
 | `llm_pipeline.py` | 公网大模型三段式链路（可选）：语义分析→本地检索→带校验的导读，失败回退 L0 |
-| `llm_config.local.json` | 本地密钥配置（私有，勿提交）；缺文件则自动纯本地 |
+| `llm_config.example.json` | 大模型配置模板：复制为 `llm_config.local.json` 并填入自己的密钥即可启用；不配置则纯本地 |
 | `verify_llm.py` | 公网链路回归：6 条，验拒答原样/首卡一致/回退 L0 |
 | `engine.py` | 检索引擎：查询归一 → 双路召回 → RRF → 证据门禁 → 溯源输出 |
 | `server.py` | 本地 HTTP 服务（标准库 ThreadingHTTPServer） |
@@ -123,14 +123,14 @@ python server.py 8765
 修改 `.测速样本.ref/raw/` 中的转录文本后：
 
 ```bash
-python 知识库/build_kb.py
+python build_kb.py
 ```
 
 数据库与向量文件会重建，引擎下次启动自动加载。
 
 ## 七、二期待办（按方案顺序）
 
-1. **扩语料**：用 `知识库/fetch_volume.py` 按卷批量抓取维基文库转录，覆盖 294 卷；配补残缺卷（标准动作见第四节"补卷→校验→入引擎"）
+1. **扩语料**：用 `fetch_volume.py` 按卷批量抓取维基文库转录，覆盖 294 卷；配补残缺卷（标准动作见第四节"补卷→校验→入引擎"）
 2. **解读层**：AI 候选 + 人工审核撰写管理启示，独立入库、独立索引
 3. **案例层**：从事件抽取案例卡，映射六大业务域
 4. **图谱层**：10 类本体、强弱关联、溯源五字段（见方案第五/六章）

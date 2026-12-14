@@ -85,6 +85,14 @@
   .refuse{color:var(--red);border-color:rgba(165,56,46,.4)}
   .loading{text-align:center;color:var(--muted);padding:30px}
   .note{font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px}
+  /* 脑图 */
+  .mapsec{margin-top:14px}
+  .mapbtn{width:100%;background:var(--card2);border:1px solid var(--gold);color:var(--gold2);
+    font-size:14px;font-weight:600;border-radius:12px;padding:11px;cursor:pointer;font-family:inherit}
+  .mapbtn:active{background:var(--line)}
+  .mapwrap{display:none;margin-top:10px;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:10px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .mapwrap svg{display:block}
   .foot{text-align:center;font-size:11px;color:var(--muted);padding:10px 18px 30px;line-height:1.8}
   .foot b{color:var(--gold2);font-weight:400}
   /* 桌面浏览器打开时居中限宽，保持手机版观感 */
@@ -155,7 +163,9 @@ function renderAnswer(data){
 
   // 原文检索结果 或 拒答：保留原排版
   if(!data.theme){
-    return `<div class="card ${data.ok?'':'refuse'}"><div class="rawanswer">${esc(text)}</div></div>`;
+    let h = `<div class="card ${data.ok?'':'refuse'}"><div class="rawanswer">${esc(text)}</div></div>`;
+    if(data.map) h += mapBlock();
+    return h;
   }
 
   // 案例卡：按块解析
@@ -210,11 +220,95 @@ function renderAnswer(data){
     if(note) html += `<div class="note">${esc(note)}</div>`;
     html += `</div>`;
   });
+  if(data.map) html += mapBlock();
   return html || `<div class="card"><div class="rawanswer">${esc(text)}</div></div>`;
+}
+
+function mapBlock(){
+  return `<div class="mapsec"><button class="mapbtn" id="mapbtn" onclick="toggleMap()">显示脑图</button>`+
+         `<div class="mapwrap" id="mapwrap"></div></div>`;
+}
+function toggleMap(){
+  const w = $('mapwrap'); if(!w || !window._map) return;
+  if(w.style.display === 'block'){ w.style.display = 'none'; $('mapbtn').textContent = '显示脑图'; return; }
+  renderMindmap(window._map, w);
+  w.style.display = 'block'; $('mapbtn').textContent = '收起脑图';
 }
 
 function grab(s, re){ const m = s.match(re); if(!m) return ''; return (m[1]!==undefined ? m[1] : m[0]).trim(); }
 function grabAll(s, re){ return s.match(re) || []; }
+
+/* ---- 零依赖 SVG 脑图渲染器（不引 CDN，断网可用；窄屏横向滚动） ---- */
+function escX(s){ return (s||'').replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function txtW(s, fs){ let w=0; for(const ch of (s||'')) w += ch.charCodeAt(0)>255 ? fs : fs*0.55; return w; }
+function wrapTxt(s, maxChars){
+  s = (s||'').trim(); if(!s) return [];
+  if(s.length <= maxChars) return [s];
+  const out=[]; let cur='';
+  for(const ch of s){ if(cur.length >= maxChars){ out.push(cur); cur=ch; } else cur += ch; }
+  if(cur) out.push(cur); return out;
+}
+function renderMindmap(map, el){
+  if(!map || !map.branches || !map.branches.length){
+    el.innerHTML = '<div class="note">无可结构化数据，无法生成脑图。</div>'; return;
+  }
+  const FS=12, SFS=10.5, PAD=9, HGAP=44, VGAP=12, MAXW=216, NAME_LH=18, SUB_LH=14;
+  const st = getComputedStyle(document.body);
+  const ink=st.getPropertyValue('--ink').trim()||'#2b2620';
+  const muted=st.getPropertyValue('--muted').trim()||'#7a7064';
+  const line=st.getPropertyValue('--line').trim()||'#e5ded2';
+  const surf=st.getPropertyValue('--card').trim()||'#fffdf9';
+  const accent=st.getPropertyValue('--gold2').trim()||'#8a6a3a';
+  const gold=st.getPropertyValue('--gold').trim()||'#b08d57';
+  function mk(name, sub, branches){
+    const maxChars = Math.max(7, Math.floor((MAXW-PAD*2)/(SFS*0.98)));
+    const subs = wrapTxt(sub, maxChars);
+    const w = Math.max(Math.min(txtW(name,FS)+PAD*2+6, MAXW), 112);
+    const h = PAD*2 + NAME_LH + subs.length*SUB_LH + 2;
+    return {name, children: (branches||[]).map(b=>mk(b.name, b.sub||'', b.children)), w, h, subs};
+  }
+  const root = mk(map.root || '检索结果', '', map.branches);
+  function lay(n){ if(!n.children.length){ n._h=n.h; return n._h; }
+    let ch=0; for(const c of n.children) ch += lay(c);
+    n._h = Math.max(n.h, ch + VGAP*(n.children.length-1)); return n._h; }
+  lay(root);
+  function place(n,x,top){
+    n.x=x;
+    if(!n.children.length){ n.y=top+n._h/2; return top+n._h; }
+    let block=0; for(const c of n.children) block += c._h; block += VGAP*(n.children.length-1);
+    let cur=top+(n._h-block)/2, first, last;
+    for(const c of n.children){
+      const cy=cur+c._h/2; if(first===undefined) first=cy; last=cy;
+      cur = place(c, x+n.w+HGAP, cur) + VGAP;
+    }
+    n.y=(first+last)/2; return top+n._h;
+  }
+  place(root, 0, 0);
+  let W=0, H=0;
+  (function scan(n){ W=Math.max(W,n.x+n.w); H=Math.max(H,n.y+n.h/2);
+    if(n.children) n.children.forEach(scan); })(root);
+  W+=30; H+=30;
+  const s=[];
+  function conn(n){ if(!n.children.length) return;
+    for(const c of n.children){
+      const x1=n.x+n.w, y1=n.y, x2=c.x, y2=c.y, mx=(x1+x2)/2;
+      s.push('<path d="M'+x1+' '+y1+' C'+mx+' '+y1+','+mx+' '+y2+','+x2+' '+y2+
+        '" fill="none" stroke="'+line+'" stroke-width="1.3"/>'); conn(c); } }
+  conn(root);
+  function nodes(n, col, depth){
+    const cx=n.x, cy=n.y;
+    s.push('<rect x="'+cx+'" y="'+(cy-n.h/2)+'" width="'+n.w+'" height="'+n.h+
+      '" rx="7" fill="'+surf+'" stroke="'+col+'" stroke-width="1.2"/>');
+    let ty = cy - n.h/2 + PAD + NAME_LH*0.82;
+    s.push('<text x="'+(cx+PAD)+'" y="'+ty+'" font-size="'+FS+'" fill="'+ink+'" font-weight="600">'+escX(n.name)+'</text>');
+    n.subs.forEach((ss,i)=>{ s.push('<text x="'+(cx+PAD)+'" y="'+(ty+(i+1)*SUB_LH)+
+      '" font-size="'+SFS+'" fill="'+muted+'">'+escX(ss)+'</text>'); });
+    n.children.forEach(c=>nodes(c, depth===0?gold:line, depth+1));
+  }
+  nodes(root, accent, 0);
+  el.innerHTML = '<div class="note" style="margin:0 0 8px">脑图 · 检索结果结构化视图（节点可溯源到卷次/单元，可横向滑动）</div>'+
+    '<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.ceil(W)+'" height="'+Math.ceil(H)+'" style="max-width:none">'+s.join('')+'</svg>';
+}
 
 let MODE = 'l0';   // 'l0' 本地检索 | 'llm' 公网 AI 导读
 function setMode(m){
@@ -236,6 +330,7 @@ async function ask(q){
     const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(MODE==='llm' ? {q, llm:true} : {q})});
     const data = await r.json();
+    window._map = data.map || null;
     $('result').innerHTML = renderAnswer(data);
     $('result').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){

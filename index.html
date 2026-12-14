@@ -59,6 +59,14 @@
     padding-top:18px;border-top:1px solid var(--line)}
   .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:2px;
     background:#f0ece4;color:var(--muted);margin-right:6px}
+  /* 脑图按钮与容器 */
+  .mapbtn{margin-top:12px;padding:8px 18px;background:var(--surface);color:var(--accent);
+    border:1px solid var(--accent);border-radius:3px;cursor:pointer;
+    font-family:inherit;font-size:13px}
+  .mapbtn:hover{background:var(--accent-soft)}
+  .mapwrap{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:3px;
+    padding:12px;overflow-x:auto;display:none}
+  .mapwrap svg{display:block}
 
   /* ============ 移动端适配（≤640px 窄屏重排；桌面布局不变）============ */
   @media (max-width:640px){
@@ -194,7 +202,98 @@ function renderAsk(data){
     '<div class="answer'+(data.ok?'':' refuse')+'">'+esc(data.text).replace(/\n/g,'<br>')+'</div>' +
     (data.sources && data.sources.length ?
     '<div class="hint" style="margin-top:10px">依据 '+data.sources.length+' 条原文片段：'+
-    data.sources.map(s=>s.cite).join('；')+'</div>' : '');
+    data.sources.map(s=>s.cite).join('；')+'</div>' : '') +
+    (data.map ? '<button class="mapbtn" id="mapbtn" onclick="toggleMap()">显示脑图</button>'+
+                '<div class="mapwrap" id="mapwrap"></div>' : '');
+  window._map = data.map || null;
+  const w = $('mapwrap'); if(w){ w.innerHTML=''; w.style.display='none'; }
+  const b = $('mapbtn'); if(b) b.textContent = '显示脑图';
+}
+
+function toggleMap(){
+  const w = $('mapwrap'); if(!w || !window._map) return;
+  if(w.style.display === 'block'){
+    w.style.display = 'none'; $('mapbtn').textContent = '显示脑图'; return;
+  }
+  renderMindmap(window._map, w);
+  w.style.display = 'block'; $('mapbtn').textContent = '收起脑图';
+}
+
+/* ---- 零依赖 SVG 脑图渲染器（不引 CDN，断网可用；移动端横向滚动） ---- */
+function txtW(s, fs){ let w=0; for(const ch of (s||'')) w += ch.charCodeAt(0)>255 ? fs : fs*0.55; return w; }
+function wrapTxt(s, maxChars){
+  s = (s||'').trim(); if(!s) return [];
+  if(s.length <= maxChars) return [s];
+  const out=[]; let cur='';
+  for(const ch of s){ if(cur.length >= maxChars){ out.push(cur); cur=ch; } else cur += ch; }
+  if(cur) out.push(cur); return out;
+}
+function renderMindmap(map, el){
+  if(!map || !map.branches || !map.branches.length){
+    el.innerHTML = '<div class="answer refuse">无可结构化数据，无法生成脑图。</div>'; return;
+  }
+  const FS=13, SFS=11, PAD=10, HGAP=54, VGAP=14, MAXW=252, NAME_LH=19, SUB_LH=15;
+  const st = getComputedStyle(document.body);
+  const ink=st.getPropertyValue('--ink').trim()||'#2b2620';
+  const muted=st.getPropertyValue('--muted').trim()||'#7a7064';
+  const line=st.getPropertyValue('--line').trim()||'#e5ded2';
+  const surf=st.getPropertyValue('--surface').trim()||'#fffdf9';
+  const accent=st.getPropertyValue('--accent').trim()||'#8c2f26';
+  const gold=st.getPropertyValue('--gold').trim()||'#b08d57';
+  function mk(name, sub, children){
+    const maxChars = Math.max(8, Math.floor((MAXW-PAD*2)/(SFS*0.98)));
+    const subs = wrapTxt(sub, maxChars);
+    const w = Math.max(Math.min(txtW(name,FS)+PAD*2+6, MAXW), 130);
+    const h = PAD*2 + NAME_LH + subs.length*SUB_LH + 2;
+    return {name, children: children||[], w, h, subs};
+  }
+  function build(name, sub, branches){
+    const n = mk(name, sub, branches);
+    n.children = (branches||[]).map(b => build(b.name, b.sub||'', b.children));
+    return n;
+  }
+  const root = build(map.root || '检索结果', '', map.branches);
+  function lay(n){ if(!n.children.length){ n._h=n.h; return n._h; }
+    let ch=0; for(const c of n.children) ch += lay(c);
+    n._h = Math.max(n.h, ch + VGAP*(n.children.length-1)); return n._h; }
+  lay(root);
+  function place(n,x,top){
+    n.x=x;
+    if(!n.children.length){ n.y=top+n._h/2; return top+n._h; }
+    let block=0; for(const c of n.children) block += c._h; block += VGAP*(n.children.length-1);
+    let cur=top+(n._h-block)/2, first, last;
+    for(const c of n.children){
+      const cy=cur+c._h/2; if(first===undefined) first=cy; last=cy;
+      cur = place(c, x+n.w+HGAP, cur) + VGAP;
+    }
+    n.y=(first+last)/2; return top+n._h;
+  }
+  place(root, 0, 0);
+  let W=0, H=0;
+  (function scan(n){ W=Math.max(W,n.x+n.w); H=Math.max(H,n.y+n.h/2);
+    if(n.children) n.children.forEach(scan); })(root);
+  W+=36; H+=36;
+  const s=[];
+  function conn(n){ if(!n.children.length) return;
+    for(const c of n.children){
+      const x1=n.x+n.w, y1=n.y, x2=c.x, y2=c.y, mx=(x1+x2)/2;
+      s.push('<path d="M'+x1+' '+y1+' C'+mx+' '+y1+','+mx+' '+y2+','+x2+' '+y2+
+        '" fill="none" stroke="'+line+'" stroke-width="1.3"/>'); conn(c); } }
+  conn(root);
+  function nodes(n, col, depth){
+    const cx=n.x, cy=n.y;
+    s.push('<rect x="'+cx+'" y="'+(cy-n.h/2)+'" width="'+n.w+'" height="'+n.h+
+      '" rx="7" fill="'+surf+'" stroke="'+col+'" stroke-width="1.2"/>');
+    let ty = cy - n.h/2 + PAD + NAME_LH*0.82;
+    s.push('<text x="'+(cx+PAD)+'" y="'+ty+'" font-size="'+FS+'" fill="'+ink+'" font-weight="600">'+esc(n.name)+'</text>');
+    n.subs.forEach((ss,i)=>{ s.push('<text x="'+(cx+PAD)+'" y="'+(ty+(i+1)*SUB_LH)+
+      '" font-size="'+SFS+'" fill="'+muted+'">'+esc(ss)+'</text>'); });
+    const ncol = depth===0 ? accent : (depth===1 ? gold : line);
+    n.children.forEach(c=>nodes(c, depth===0?gold:line, depth+1));
+  }
+  nodes(root, accent, 0);
+  el.innerHTML = '<div class="hint" style="margin-bottom:8px">脑图 · 检索结果结构化视图（节点可溯源到卷次/单元）</div>'+
+    '<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.ceil(W)+'" height="'+Math.ceil(H)+'" style="max-width:none">'+s.join('')+'</svg>';
 }
 
 function esc(s){ return (s||'').replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
