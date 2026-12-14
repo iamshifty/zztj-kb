@@ -208,6 +208,10 @@ function renderAsk(data){
   window._map = data.map || null;
   const w = $('mapwrap'); if(w){ w.innerHTML=''; w.style.display='none'; }
   const b = $('mapbtn'); if(b) b.textContent = '显示脑图';
+  // 脑图默认展开：渲染后直接铺开，不再等用户点按钮（无 map 时保持隐藏）
+  if(window._map && window._map.branches && window._map.branches.length){
+    toggleMap();
+  }
 }
 
 function toggleMap(){

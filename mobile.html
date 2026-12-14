@@ -332,6 +332,10 @@ async function ask(q){
     const data = await r.json();
     window._map = data.map || null;
     $('result').innerHTML = renderAnswer(data);
+    // 脑图默认展开（不再等用户点按钮）；仅当存在可结构化 map 时
+    if(window._map && window._map.branches && window._map.branches.length){
+      toggleMap();
+    }
     $('result').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){
     $('result').innerHTML = `<div class="card refuse">服务不可用：${esc(e.message)}</div>`;

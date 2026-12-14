@@ -28,12 +28,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
-        # 默认首页 / 与 /index.html 一律给桌面版 index.html
-        if path in ("/", "/index.html"):
+        # 默认首页 / 一律给移动端 H5 版（手机优先）；桌面版保留在 /desktop
+        if path in ("/", "/mobile.html"):
+            self._send(200, open(BASE + "/mobile.html", encoding="utf-8").read(),
+                       "text/html; charset=utf-8")
+        # 桌面版（/desktop、/index.html）；/h5、/m 兼容旧入口
+        elif path in ("/desktop", "/index.html"):
             self._send(200, open(BASE + "/index.html", encoding="utf-8").read(),
                        "text/html; charset=utf-8")
-        # 移动端 H5 版（/h5、/m、/mobile.html）
-        elif path in ("/h5", "/m", "/mobile.html"):
+        elif path in ("/h5", "/m"):
             self._send(200, open(BASE + "/mobile.html", encoding="utf-8").read(),
                        "text/html; charset=utf-8")
         elif path == "/api/stats":
