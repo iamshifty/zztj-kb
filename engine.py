@@ -511,6 +511,68 @@ class Engine:
             return False
         return smax >= self.S_SOFT
 
+    def history_terms(self):
+        """库内案例卡史事专名黑名单（3–4 字 gram 集合），供 LLM 引导段做白名单校验。
+
+        只取自本库案例卡 events[].name——即库内已存在的史事专名；模型引导段若出现
+        其中任一 gram，说明它把史事写进了改写建议，越过「不新增史实」红线。
+        纯本地构建、缓存，不引入任何外部调用。
+        """
+        cached = getattr(self, "_hist_terms", None)
+        if cached is not None:
+            return cached
+        terms = set()
+        for c in self._theme()["cards"]:
+            for ev in c.get("events", []):
+                for m in re.finditer(r"[\u4e00-\u9fff]{3,}", ev.get("name", "")):
+                    s = m.group(0)
+                    for n in (3, 4):
+                        for i in range(len(s) - n + 1):
+                            terms.add(s[i:i + n])
+        self._hist_terms = terms
+        return terms
+
+    def suggest_rewrite(self, query):
+        """纯本地判定「治理情境问句但无卡命中」，返回最近邻卡 + 改写建议；否则 None。
+
+        不引入 LLM。仅在"非域外/生活"的治理情境问句、且 theme_search 零候选时给引导；
+        域外/生活问句（OUT_OF_SCOPE_MARKERS 命中）返回 None，交本地三段式拒答、LLM 不介入。
+        字段：kind / closest_theme_id（相似度<0.15 为 None）/ closest_title / closest_score /
+        reason / all_titles / all_ids。
+        """
+        q = normalize(query)
+        if any(m in q for m in self.OUT_OF_SCOPE_MARKERS):
+            return None
+        if not self._is_situation_query(query):
+            return None
+        if self.theme_search(query, 2):
+            return None                        # 已命中卡 → 不需要改写引导
+        ix = self._theme()
+        cards = ix["cards"]
+        qv = self._card_vec(q)
+        best_i, best_s = None, 0.0
+        for i, c in enumerate(cards):
+            s = float(ix["S"][i] @ qv)
+            if s > best_s:
+                best_i, best_s = i, s
+        closest_id = cards[best_i]["id"] if (best_i is not None and best_s >= 0.15) else None
+        closest_title = cards[best_i]["title"] if best_i is not None else None
+        total = len(cards)
+        if closest_id:
+            reason = (f"本库当前 {total} 张卡都不匹配，最接近 {closest_id} {closest_title}"
+                      f"（相似度 {best_s:.2f}）。建议补充人物身份/关键动作/行业背景后改写再问。")
+        else:
+            reason = (f"本库当前 {total} 张卡都不匹配。请补充更具体的人物身份、关键动作"
+                      "或行业背景后再问。")
+        return {"kind": "situational",
+                "closest_theme_id": closest_id,
+                "closest_title": closest_title,
+                "closest_score": round(best_s, 3),
+                "reason": reason,
+                "all_titles": [f"{c['id']} {c['title']}" for c in cards],
+                "all_ids": [c["id"] for c in cards],
+                "history_terms": sorted(self.history_terms())}
+
     @staticmethod
     def _theme_map(query, themes):
         """把命中情境卡拼成脑图树（根=用户问题，一层=卡，二层=情境/史事/对本局/当代印证）。
@@ -586,6 +648,7 @@ class Engine:
             return {"ok": False, "theme": False,
                     "text": ("本库未找到与你的情境可靠对应的史事；为避免牵强类比，不给出类比回答。"
                              "请补充更具体的人物身份、关键动作或行业背景后再问。"),
+                    "suggested_rewrite": self.suggest_rewrite(query),
                     "sources": [], "themes": []}
 
         rs = self.search(query, topk=3)

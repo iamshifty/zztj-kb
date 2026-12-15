@@ -62,7 +62,13 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/ask-llm":
             # 三段式：语义分析 → 本地检索 → 带溯源回复；任何失败自动回退 L0
             use_llm = data.get("llm", True)
-            self._send(200, json.dumps(llm.answer_with_llm(engine, q, use_llm), ensure_ascii=False))
+            out = llm.answer_with_llm(engine, q, use_llm)
+            # 拒答引导支线：仅"情境问句但无卡"（suggested_rewrite 非空）时追加改写建议；
+            # 域外/生活/史料问句 suggested_rewrite 为 None，LLM 完全不介入（无据拒答红线）。
+            if use_llm and out.get("ok") is False and out.get("theme") is False:
+                terms = (out.get("llm_meta") or {}).get("terms") or []
+                out = llm.refuse_guide(out, q, terms, engine)
+            self._send(200, json.dumps(out, ensure_ascii=False))
         else:
             self._send(404, json.dumps({"error": "not found"}, ensure_ascii=False))
 

@@ -19,6 +19,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 CFG_PATH = os.path.join(BASE, "llm_config.local.json")
 DEFAULT_BASE = "https://api.agnes-ai.cn/v1"
 DEFAULT_MODEL = "agnes-2.5-flash"
+REFUSE_GUIDE_MARKER = "【换个角度试试】"
 
 STEP1_SYSTEM = """你是《资治通鉴》知识库的「检索扩展器」，不是判断者。
 任务：把用户的现代口语提问，改写成适合检索古代史书的关键词，帮助召回相关原文。
@@ -38,6 +39,15 @@ STEP2_SYSTEM = """你是《资治通鉴》知识库的「AI 导读助手」。
 5. 不得输出〔N〕、处置：、▶ 对本局、◆ 当代印证 这些结构化标记（系统会自动附上原文）。
 6. 不得写"证据中未提供""以上基于证据"这类关于证据本身的评论。
 7. 直接输出导读正文，不要开场白、不要结语、不要 Markdown 标题。"""
+
+REFUSE_GUIDE_SYSTEM = """你是《资治通鉴》知识库的「改写建议助手」。
+本地知识库判定你的提问没有对应的治理情境案例卡。请帮用户把问题改得更具体，
+使其能命中库里已有的治理情境案例卡。严格约束：
+1. 只基于下方【库内案例卡清单】给出 2–3 条改写建议（"换个角度/补充情境"式）。
+2. 每条引导用户补充：人物身份、关键动作、所在行业或股权关系。
+3. 明说"本库当前这些卡都没有与你情境可靠对应"。
+4. 只能引用清单里已有的案例卡标题；不得新增任何史事、人物名、卷次、单元ID。
+5. 输出 2–3 条编号建议，每条不超过 40 字，不要开场白、不要结语、不要 Markdown 标题。"""
 
 
 class LLMPipeline:
@@ -65,7 +75,8 @@ class LLMPipeline:
             self.enabled = False
 
     # ---------- 公网调用（标准库 urllib，零第三方依赖） ----------
-    def _chat(self, system, user, max_tokens=700, json_mode=False):
+    def _chat(self, system, user, max_tokens=700, json_mode=False, retries=5):
+        """调用公网 chat/completions；对 429 限流/5xx 退避重试，失败抛异常由上层回退。"""
         payload = {
             "model": self.model,
             "messages": [{"role": "system", "content": system},
@@ -76,14 +87,31 @@ class LLMPipeline:
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        req = urllib.request.Request(
-            self.base + "/chat/completions", data=data,
-            headers={"Authorization": "Bearer " + self.key,
-                     "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=self.timeout,
-                                    context=ssl.create_default_context()) as r:
-            d = json.load(r)
-        return d["choices"][0]["message"]["content"].strip()
+        last = None
+        for attempt in range(retries):
+            req = urllib.request.Request(
+                self.base + "/chat/completions", data=data,
+                headers={"Authorization": "Bearer " + self.key,
+                         "Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout,
+                                            context=ssl.create_default_context()) as r:
+                    d = json.load(r)
+                return d["choices"][0]["message"]["content"].strip()
+            except urllib.error.HTTPError as ex:
+                last = ex
+                # 429 限流 / 5xx 服务端错误 → 指数退避重试；其余（401/403 等）立即失败
+                if ex.code == 429 or 500 <= ex.code < 600:
+                    time.sleep(min(2 ** attempt * 3, 30))
+                    continue
+                raise
+            except Exception as ex:
+                last = ex
+                if attempt < retries - 1:
+                    time.sleep(min(2 ** attempt, 8))
+                    continue
+                raise
+        raise last if last else RuntimeError("llm call failed")
 
     # ---------- 第一段：语义分析 → 检索扩展词 ----------
     def expand_terms(self, query):
@@ -253,6 +281,81 @@ class LLMPipeline:
             pass
         return base["text"]                  # 失败回退 L0
 
+    # ---------- 拒答引导支线：仅「情境问句但无卡命中」时介入 ----------
+    def _verify_refuse(self, base, generated, sug):
+        """改写建议白名单校验：引导段只能是「换角度/补情境」文本，不得引入史实内容。
+
+        红线：不得出现卷次、单元ID、库外卡 ID、史事人名，不得把解读说成原文，
+        不得输出案例卡结构化标记。任一违反 → 整段丢弃，回退本地三段式拒答。
+        """
+        if not generated or len(generated.strip()) < 20:
+            return False
+        if len(generated) > 1200:
+            return False
+        # 不得引入卷次
+        if re.search(r"卷第[一二三四五六七八九十百〇零]+", generated):
+            return False
+        # 不得引入单元ID
+        if re.findall(r"\[[A-Za-z0-9_-]+\]", generated):
+            return False
+        # 卡 ID 必须在库内清单内
+        allowed = set(sug.get("all_ids") or [])
+        for cid in re.findall(r"\bT\d{2}\b", generated):
+            if cid not in allowed:
+                return False
+        # 不得出现史事人名
+        if self._extract_proper_names(generated):
+            return False
+        # 不得出现库内史事专名（黑名单来自案例卡 events[].name，如"推恩令""董仲舒"）
+        for t in (sug.get("history_terms") or []):
+            if t in generated:
+                return False
+        # 不得把解读说成原文
+        for bad in ("通鉴曰", "史载：", "《通鉴》记载："):
+            if bad in generated:
+                return False
+        # 不得输出案例卡结构化标记
+        for m in ("〔1〕", "▶ 对本局", "◆ 当代印证", "处置：", "溯源："):
+            if m in generated:
+                return False
+        return True
+
+    def refuse_guide(self, base, query, terms, engine=None):
+        """拒答引导：仅在「情境问句但无卡命中」且 LLM 可用时，出 2–3 条改写建议。
+
+        红线（与三段式一致）：
+          - 域外/生活/史料问句（suggested_rewrite 缺失或为 None）直接原样返回，
+            LLM 完全不介入，保留「无据拒答」红线。
+          - LLM 只出改写建议，不得引入卷次/单元ID/人物名/库外卡 ID（_verify_refuse 校验）。
+          - 任何失败或校验不过 → 原样返回 base（回退本地三段式拒答）。
+        """
+        sug = base.get("suggested_rewrite")
+        if not sug or not self.enabled:
+            return base
+        if REFUSE_GUIDE_MARKER in (base.get("text") or ""):
+            return base                       # 幂等：已加过引导段
+        closest = (f"{sug.get('closest_theme_id')}·{sug.get('closest_title')}"
+                   if sug.get("closest_theme_id") else "（无明显最近邻卡）")
+        titles = "\n".join("- " + t for t in (sug.get("all_titles") or []))
+        user = (f"用户问题：{query}\n\n"
+                f"【本地判定】{sug.get('reason', '')}\n"
+                f"【最接近的案例卡】{closest}（相似度 {sug.get('closest_score', 0)}）\n\n"
+                f"【库内案例卡清单】\n{titles}\n\n"
+                "请按系统要求给出 2–3 条改写建议。")
+        try:
+            gen = self._chat(REFUSE_GUIDE_SYSTEM, user, max_tokens=400)
+            if self._verify_refuse(base, gen, sug):
+                out = dict(base)
+                out["text"] = (base["text"] + "\n\n" + REFUSE_GUIDE_MARKER + "（AI 生成的改写建议，"
+                                "不含史实内容）\n" + gen.strip())
+                meta = dict(out.get("llm_meta") or {})
+                meta["refuse_guide"] = True
+                out["llm_meta"] = meta
+                return out
+        except Exception:
+            pass
+        return base
+
     # ---------- 对外主入口 ----------
     def answer_with_llm(self, engine, query, use_llm=True):
         terms = self.expand_terms(query) if use_llm and self.enabled else []
@@ -265,6 +368,10 @@ class LLMPipeline:
             meta["fallback"] = bool(use_llm and self.enabled and not base.get("ok"))
             out = dict(base)
             out["llm_meta"] = meta
+            # 拒答引导支线：仅"情境问句但无卡"（suggested_rewrite 非空）且 LLM 可用时追加；
+            # 域外/生活/史料（suggested_rewrite 为 None）原样返回，红线不破。
+            if use_llm and self.enabled and not base.get("ok"):
+                out = self.refuse_guide(out, query, terms, engine)
             return out
         text = self.rewrite(base, query, terms, engine)
         meta["fallback"] = (text == base["text"])
