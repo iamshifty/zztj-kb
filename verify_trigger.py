@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """触发链路独立回归验证脚本（只读调用 engine.Engine，不写业务文件、不改数据）。
 
-运行：  python verify_trigger.py  （需 numpy，建议在项目根目录执行）
+运行：  py -3.12 "D:/Documents/个人/学习/资治通鉴/知识库/verify_trigger.py"
 退出码：全部 PASS -> 0；有 FAIL -> 1
 
 前置：engine.py 须由 kb-retrieval-tuner 改完后再跑；未改完时的 FAIL 不作最终结论。
