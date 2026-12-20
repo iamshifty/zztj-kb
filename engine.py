@@ -9,7 +9,7 @@ import os, re, json, sqlite3, math
 from collections import Counter
 import numpy as np
 
-BASE = "D:/Documents/个人/学习/资治通鉴/知识库"
+BASE = os.environ.get("ZZTJ_KB_HOME", os.path.dirname(os.path.abspath(__file__)))
 DB = BASE + "/zztj_kb.db"
 VEC = BASE + "/vectors.npz"
 
