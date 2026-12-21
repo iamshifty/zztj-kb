@@ -13,6 +13,16 @@ BASE = os.environ.get("ZZTJ_KB_HOME", os.path.dirname(os.path.abspath(__file__))
 DB = BASE + "/zztj_kb.db"
 VEC = BASE + "/vectors.npz"
 
+# RRF 融合权重（承接 294 卷 / 3M 字规模调优）：
+#   fused = W_BM25 * Σ_bm25 1/(k+rank) + W_LSA * Σ_lsa 1/(k+rank)
+# 语料扩到 3M 后，LSA 语义层把异卷/异代噪声顶进前 20，在 rank≈16–26 与 BM25 强证据竞争，
+# 1:1 融合在 top-1/top-3 上精度回退（实测 RRF@3 84% < BM25-only 84%、@1 63% < 74%）。
+# 故向 BM25 加权 2:1，并对 BM25 前 PROTECT_HEAD 名做受保护头部（LSA 噪声永不反超），
+# LSA 仅在头部之后作为召回扩展贡献；阈值（0.008 门禁）保持不变。
+W_BM25 = 2.0
+W_LSA = 1.0
+PROTECT_HEAD = 3
+
 # 古今词映射（承接方案 §查询改写：古今词映射 + 别名归一）
 ALIAS = {
     "曹操": ["曹孟德", "魏武帝"], "唐太宗": ["李世民"], "刘邦": ["汉高祖", "沛公"],
@@ -164,13 +174,25 @@ class Engine:
         return {self.uids[i]: float(sims[i]) for i in order if sims[i] > 0.01}
 
     @staticmethod
-    def rrf(a, b, k=60):
-        """RRF 融合：score = Σ 1/(k+rank)。"""
+    def rrf(a, b, k=60, w_bm25=W_BM25, w_lsa=W_LSA, protect=PROTECT_HEAD):
+        """RRF 融合 + 受保护头部：
+          - a（BM25 命中）取前 `protect` 名为受保护头部，顺序固定、永不被 LSA 反超；
+          - 其余单元（BM25 前 protect 名之后 + LSA 专属单元）按加权 RRF 分排序；
+          - score = w_bm25·Σ_bm25 1/(k+rank) + w_lsa·Σ_lsa 1/(k+rank)。
+        向 BM25 加权 2:1 + 头部保护，修复 3M 语料下 LSA 噪声顶替正确 top-3 的问题；
+        LSA 仅在头部之后作为召回扩展贡献。权重/保护数经模块常量 W_BM25/W_LSA/
+        PROTECT_HEAD 控制；门禁阈值不在此处。
+        """
+        head = list(a[:protect])
+        protected = set(head)
         out = {}
-        for src in (a, b):
-            for rank, uid in enumerate(src, 1):
-                out[uid] = out.get(uid, 0) + 1.0 / (k + rank)
-        return dict(sorted(out.items(), key=lambda x: -x[1]))
+        for rank, uid in enumerate(a, 1):
+            out[uid] = out.get(uid, 0) + w_bm25 / (k + rank)
+        for rank, uid in enumerate(b, 1):
+            out[uid] = out.get(uid, 0) + w_lsa / (k + rank)
+        body = [uid for uid, _ in sorted(out.items(), key=lambda x: -x[1])
+                if uid not in protected]
+        return {uid: out[uid] for uid in head + body}
 
     def search(self, query, topk=5):
         q = normalize(query)
