@@ -13,13 +13,18 @@
   pipe = LLMPipeline()                      # 读 llm_config.local.json，缺文件则纯 L0
   result = pipe.answer_with_llm("...", use_llm=True)
 """
-import os, json, re, ssl, time, urllib.request, urllib.error
+import os, json, re, ssl, time, datetime, hashlib, urllib.request, urllib.error
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 CFG_PATH = os.path.join(BASE, "llm_config.local.json")
 DEFAULT_BASE = "https://api.agnes-ai.cn/v1"
 DEFAULT_MODEL = "agnes-2.5-flash"
 REFUSE_GUIDE_MARKER = "【换个角度试试】"
+# 审计留痕（P0-2）：提示词版本号。STEP1_SYSTEM / STEP2_SYSTEM / REFUSE_GUIDE_SYSTEM
+# 任一改动时手动递增此常量，使 llm_meta.context_hash 可区分不同提示词版本。
+PROMPT_VERSION = "2026-12-21"
+# P0-1：API Key 可经此环境变量注入（不落盘、不进版本库）。
+ENV_KEY_VAR = "ZZTJ_LLM_API_KEY"
 
 STEP1_SYSTEM = """你是《资治通鉴》知识库的「检索扩展器」，不是判断者。
 任务：把用户的现代口语提问，改写成适合检索古代史书的关键词，帮助召回相关原文。
@@ -58,21 +63,32 @@ class LLMPipeline:
         self.key = ""
         self.timeout = 30
         self.enabled = False
-        if not os.path.exists(cfg_path):
-            return
-        try:
-            c = json.load(open(cfg_path, encoding="utf-8"))
-            key = (c.get("api_key") or "").strip()
-            if not key or key.startswith("sk-REPLACE"):
-                return
+        self._last_resp_id = None      # 审计留痕：最近一次成功的 provider 响应 id
+        # 先读 local 配置（仅取 base_url/model/timeout；key 优先级见下，绝不打印 key）
+        c = None
+        if os.path.exists(cfg_path):
+            try:
+                c = json.load(open(cfg_path, encoding="utf-8"))
+                self.base = (c.get("base_url") or DEFAULT_BASE).rstrip("/")
+                self.model = c.get("model") or DEFAULT_MODEL
+                self.timeout = int(c.get("timeout") or 30)
+            except Exception:
+                c = None
+        # P0-1：API Key 优先取环境变量（非空且非占位即用；此时即使无 local 文件也 enabled=True）。
+        # key 只驻留内存，绝不写入文件、绝不打印。
+        env_key = (os.environ.get(ENV_KEY_VAR) or "").strip()
+        if env_key and not env_key.startswith("sk-REPLACE"):
             self.cfg = c
-            self.key = key
-            self.base = (c.get("base_url") or DEFAULT_BASE).rstrip("/")
-            self.model = c.get("model") or DEFAULT_MODEL
-            self.timeout = int(c.get("timeout") or 30)
+            self.key = env_key
             self.enabled = True
-        except Exception:
-            self.enabled = False
+            return
+        # 回退：读 local 配置文件里的 api_key（现状逻辑）。
+        if c:
+            key = (c.get("api_key") or "").strip()
+            if key and not key.startswith("sk-REPLACE"):
+                self.cfg = c
+                self.key = key
+                self.enabled = True
 
     # ---------- 公网调用（标准库 urllib，零第三方依赖） ----------
     def _chat(self, system, user, max_tokens=700, json_mode=False, retries=5):
@@ -88,6 +104,7 @@ class LLMPipeline:
             payload["response_format"] = {"type": "json_object"}
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         last = None
+        self._last_resp_id = None      # 审计：每次调用重置，避免残留旧响应 id
         for attempt in range(retries):
             req = urllib.request.Request(
                 self.base + "/chat/completions", data=data,
@@ -97,6 +114,8 @@ class LLMPipeline:
                 with urllib.request.urlopen(req, timeout=self.timeout,
                                             context=ssl.create_default_context()) as r:
                     d = json.load(r)
+                # 审计留痕：记录 provider 响应 id（若有），供 llm_meta.provider_resp_id
+                self._last_resp_id = d.get("id")
                 return d["choices"][0]["message"]["content"].strip()
             except urllib.error.HTTPError as ex:
                 last = ex
@@ -258,6 +277,21 @@ class LLMPipeline:
                 lines.append(f"〔{i}〕{text}\n  溯源：{s['cite']}")
         return "\n".join(lines)
 
+    def _context_hash(self, query, evidence):
+        """审计留痕：对『实际送入模型的内容』做 sha256。
+        规范化串 = query | model | prompt_version | evidence（证据串或本地文本）。
+        """
+        norm = f"{query} | {self.model} | {PROMPT_VERSION} | {evidence}"
+        return hashlib.sha256(norm.encode("utf-8")).hexdigest()
+
+    def _evidence_for_hash(self, base, query, engine=None):
+        """取与实际送入模型一致的证据串（与 rewrite 内联展开逻辑保持一致）。"""
+        if base.get("theme") and engine is not None:
+            full = {t["id"]: t for t in engine.theme_search(query, 2)}
+            base = dict(base)
+            base["themes"] = [full.get(t["id"], t) for t in base["themes"]]
+        return self._build_evidence(base, engine)
+
     def rewrite(self, base, query, terms, engine=None):
         if not base.get("ok"):
             return base["text"]              # 拒答：原样输出，绝不润色
@@ -350,6 +384,7 @@ class LLMPipeline:
                                 "不含史实内容）\n" + gen.strip())
                 meta = dict(out.get("llm_meta") or {})
                 meta["refuse_guide"] = True
+                meta["provider_resp_id"] = getattr(self, "_last_resp_id", None)   # 审计留痕
                 out["llm_meta"] = meta
                 return out
         except Exception:
@@ -360,21 +395,42 @@ class LLMPipeline:
     def answer_with_llm(self, engine, query, use_llm=True):
         terms = self.expand_terms(query) if use_llm and self.enabled else []
         base = self.local_retrieve(engine, query, terms)
-        meta = {"llm_used": bool(use_llm and self.enabled),
+        llm_active = bool(use_llm and self.enabled)      # LLM 本可介入
+        meta = {"llm_used": llm_active,
                 "terms": terms,
                 "model": self.model if self.enabled else None,
-                "fallback": False}
-        if not (use_llm and self.enabled) or not base.get("ok"):
-            meta["fallback"] = bool(use_llm and self.enabled and not base.get("ok"))
+                "fallback": False,
+                # ---- 审计留痕（P0-2）----
+                "ts": datetime.datetime.now().astimezone().isoformat(),
+                "prompt_version": PROMPT_VERSION,
+                "context_hash": None,
+                "provider_resp_id": None}
+        if not llm_active or not base.get("ok"):
+            # fallback 语义统一：True = LLM 本可介入（enabled 且 use_llm）但最终产出是
+            # 本地文本（未用模型输出）；纯 L0（llm_active=False）时 fallback 不适用，保持 False。
             out = dict(base)
-            out["llm_meta"] = meta
-            # 拒答引导支线：仅"情境问句但无卡"（suggested_rewrite 非空）且 LLM 可用时追加；
-            # 域外/生活/史料（suggested_rewrite 为 None）原样返回，红线不破。
-            if use_llm and self.enabled and not base.get("ok"):
+            if llm_active and not base.get("ok"):
+                # 拒答引导支线：context_hash 基于本地拒答文本（未交模型润色）
+                meta["context_hash"] = self._context_hash(query, base.get("text") or "")
+                out["llm_meta"] = meta
+                local_text = out.get("text") or ""
+                self._last_resp_id = None       # 审计：只记录引导支线本身的响应 id
                 out = self.refuse_guide(out, query, terms, engine)
+                final_meta = out.get("llm_meta") or meta
+                # 引导追加成功（含模型输出）→ fallback=False；未追加/校验不过→本地文本→True
+                final_meta["fallback"] = (out.get("text") == local_text)
+                final_meta["provider_resp_id"] = getattr(self, "_last_resp_id", None)
+                out["llm_meta"] = final_meta
+            else:
+                meta["fallback"] = False        # 纯 L0：fallback 不适用
+                out["llm_meta"] = meta
             return out
+        # ok=True 主路径：context_hash 对『实际送入模型的证据串』做哈希（_build_evidence 拼出的原文）
+        evidence = self._evidence_for_hash(base, query, engine)
+        meta["context_hash"] = self._context_hash(query, evidence)
         text = self.rewrite(base, query, terms, engine)
         meta["fallback"] = (text == base["text"])
+        meta["provider_resp_id"] = getattr(self, "_last_resp_id", None)
         out = dict(base)
         out["text"] = text
         out["llm_meta"] = meta
