@@ -17,3 +17,7 @@ __pycache__/
 # ===== 编辑器/版本控制 =====
 .vscode/
 .idea/
+
+# ===== 大文件：由 build_kb.py 从 raw/ 重建，不入库（>100MB 超 GitHub 限制） =====
+zztj_kb.db
+vectors.npz
